@@ -7,3 +7,4 @@ media-libs/libglvnd X
 media-libs/freetype harfbuzz
 media-libs/libpulse X
 media-plugins/alsa-plugins pulseaudio
+x11-libs/libxkbcommon X
