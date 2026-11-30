@@ -67,8 +67,9 @@ while [[ ! -b ${USB_DISK}-part3 ]] ; do
 	sleep 1
 done
 
-cryptsetup -q luksFormat ${USB_DISK}-part3 <<<${P}
+cryptsetup -q luksFormat ${USB_DISK}-part3 --integrity hmac-sha256 <<<${P}
 cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
+cryptsetup --perf-no_read_workqueue --perf-no_write_workqueue --persistent refresh keystore <<<${P}
 mkfs.ext4 -F -L "DCG-Keystore" /dev/mapper/keystore
 udevadm trigger && udevadm settle
 

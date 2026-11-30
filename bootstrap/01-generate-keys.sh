@@ -18,13 +18,11 @@ else
 fi
 [[ "${#P}" -ge 1 ]] || { echo "Passphrase empty" ; exit 1 ; }
 
-if [[ ! -d ${USB_DIR}/boot ]] ; then
-	mkdir -m 0755 -p ${USB_DIR}
-	mount /dev/disk/by-id/${USB_ID}-part2 ${USB_DIR}
-	# mkdir -m 0 -p ${USB_DIR}/boot
-	# mount /dev/disk/by-id/${USB_ID}-part1 ${USB_DIR}/boot
+if [[ ! -d /mnt/root ]] ; then
+	mkdir -m 0755 -p /mnt
+	mount /dev/disk/by-id/${USB_ID}-part2 /mnt
 fi
-KEYSTORE=${USB_DIR}/root/.keystore
+KEYSTORE=/mnt/root/.keystore
 if [[ ! -b /dev/mapper/keystore ]] ; then
 	cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
 	mkdir -m 0 -p ${KEYSTORE}
@@ -270,7 +268,7 @@ fi
 
 sleep 1
 
-umount ${USB_DIR}/root/.keystore
-umount ${USB_DIR}
+umount /mnt/root/.keystore
+umount /mnt
 
 cryptsetup close keystore

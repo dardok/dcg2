@@ -47,17 +47,17 @@ done
 sleep 1
 mkfs.vfat -F 32 ${SYS_DISK}-part1
 
-SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
-
 while [[ ! -b ${SYS_DISK}-part2 ]] ; do
 	echo "Waiting for ${SYS_DISK}-part2"
 	sleep 1
 done
 sleep 1
 
+SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
-cryptsetup -q luksFormat ${SYS_DISK}-part2 <<<${P}
+cryptsetup -q luksFormat ${SYS_DISK}-part2 --integrity hmac-sha256 <<<${P}
 cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
+cryptsetup --perf-no_read_workqueue --perf-no_write_workqueue --persistent refresh luks-${UUID} <<<${P}
 
 pvcreate -ff -y /dev/mapper/luks-${UUID}
 vgcreate -y vg.${SN} /dev/mapper/luks-${UUID}

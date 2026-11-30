@@ -48,12 +48,11 @@ fi
 cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
 mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp}
-mount --bind /dev /mnt/dev
-mount --bind /dev/pts /mnt/dev/pts
-mount --bind /proc /mnt/proc
-mount --bind /sys /mnt/sys
-mount --bind /run /mnt/run
-mount -t tmpfs tmpfs /mnt/dev/shm
+mount -t proc proc /mnt/proc
+mount --rbind /sys /mnt/sys
+mount --rbind /dev /mnt/dev
+mount --make-rslave /mnt/sys
+mount --make-rslave /mnt/dev
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
 
@@ -99,11 +98,12 @@ FFLAGS="${COMMON_FLAGS}"
 
 LC_MESSAGES="C.UTF-8"
 
+MAKEOPTS="-j24 -l23"
+EMERGE_DEFAULT_OPTS="--keep-going --with-bdeps y -j24 --load-average=23"
+
 CPU_FLAGS_X86="aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sse sse2 sse3 sse4_1 sse4_2 ssse3 sse4a sha vpclmulqdq"
-
-MAKEOPTS="-j8 -l7"
-EMERGE_DEFAULT_OPTS="--keep-going --with-bdeps y -j6 --load-average=6"
-
+VIDEO_CARDS="dummy"
+AMDGPU_TARGETS=""
 USE="${USE} lto pgo"
 
 FEATURES="buildpkg binpkg-signing binpkg-request-signature"
@@ -134,18 +134,17 @@ sync-uri = https://github.com/dardok/dcg2.git
 priority = 100
 EOF
 
-mkdir -p /var/cache/binhost
-semanage fcontext -a -t portage_ebuild_t /var/cache/binhost
-
 mkdir -p /etc/portage/package.use
 cat > /etc/portage/package.use/targets <<EOF
 */* PYTHON_TARGETS: -* python3_14
 */* PYTHON_SINGLE_TARGET: -* python3_14
 EOF
 
-ROOT_UUID=$(blkid -o value -s UUID /dev/vg.${SN}/root)
+BOOT_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1)
+ROOT_UUID=$(blkid -o value -s UUID /dev/disk/by-label/root)
+
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=${ROOT_UUID} rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1
+root=UUID=${ROOT_UUID} rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
 EOF
 
 cat > /etc/crypttab <<EOF
@@ -153,11 +152,11 @@ luks-${UUID} UUID=${UUID} none luks,tpm2-device=auto
 EOF
 
 cat > /etc/fstab <<EOF
-UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1) /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 0
-/dev/vg.${SN}/root / xfs defaults,x-systemd.device-timeout=0 0 0
-/dev/vg.${SN}/var /var xfs defaults,x-systemd.device-timeout=0 0 0
-/dev/vg.${SN}/log /var/log xfs defaults,x-systemd.device-timeout=0 0 0
-/dev/vg.${SN}/audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 0
+UUID=${BOOT_UUID} /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 0
+LABEL=root / xfs defaults,x-systemd.device-timeout=0 0 0
+LABEL=var /var xfs defaults,x-systemd.device-timeout=0 0 0
+LABEL=log /var/log xfs defaults,x-systemd.device-timeout=0 0 0
+LABEL=audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 0
 EOF
 
 cat > /etc/kernel/uki.conf <<EOF
@@ -183,36 +182,51 @@ EOF
 
 setsebool -P systemd_tmpfiles_manage_all on
 setsebool -P global_ssp on
+setsebool -P user_tcp_server on
+setsebool -P user_udp_server on
 
 cp /usr/share/pam/security/faillock.conf /etc/security/faillock.conf
 semanage fcontext -a -t etc_t /etc/security/faillock.conf
 
 cat > /etc/pam.d/system-auth <<EOF
-# %PAM-1.0
-auth        required      pam_env.so
-auth        optional      pam_group.so
-auth        required      pam_faillock.so preauth silent
-auth        sufficient    pam_unix.so nullok try_first_pass
--auth       sufficient    pam_sss.so forward_pass
-auth        [default=die] pam_faillock.so authfail
-auth        required      pam_deny.so
+#%PAM-1.0
 
-account     required      pam_nologin.so
-account     required      pam_faillock.so
-account     required      pam_unix.so
--account    [default=bad success=ok user_unknown=ignore] pam_sss.so
-account     required      pam_permit.so
+# --- AUTH ---
+auth      required      pam_env.so
+auth      required      pam_faillock.so preauth silent
+auth      [success=3 default=ignore] pam_krb5.so ignore_root try_first_pass
+auth      [success=3 default=ignore] pam_unix.so nullok try_first_pass
+auth      [default=3]   pam_succeed_if.so uid >= 1000 quiet_success
+auth      [success=1 default=2] pam_sss.so use_first_pass
+auth      optional      pam_afs_session.so ignore_root nopag
+auth      sufficient    pam_group.so
+auth      [default=die] pam_faillock.so authfail
+auth      required      pam_deny.so
 
-password    required      pam_passwdqc.so config=/etc/security/passwdqc.conf
-password    sufficient    pam_unix.so try_first_pass yescrypt shadow use_authtok
--password   sufficient    pam_sss.so use_authtok
-password    required      pam_deny.so
+# --- ACCOUNT ---
+account   required      pam_faillock.so
+account   [success=1 default=ignore] pam_krb5.so ignore_root
+account   required      pam_unix.so broken_shadow
+account   sufficient    pam_localuser.so
+account   sufficient    pam_usertype.so issystem
+account   [default=bad success=ok user_unknown=ignore] pam_sss.so
+account   required      pam_permit.so
 
-session     required      pam_limits.so
-session     required      pam_env.so
-session     required      pam_unix.so
--session    optional      pam_systemd.so
--session    optional      pam_sss.so
+# --- PASSWORD ---
+password  required      pam_passwdqc.so min=disabled,12,8,6,5 max=40 passphrase=3 match=4 similar=deny random=42 enforce=everyone retry=3
+password  [success=1 default=ignore] pam_krb5.so ignore_root try_first_pass
+password  sufficient    pam_unix.so yescrypt shadow nullok try_first_pass use_authtok
+password  sufficient    pam_sss.so use_authtok
+password  required      pam_deny.so
+
+# --- SESSION ---
+session   optional      pam_keyinit.so revoke
+session   required      pam_limits.so
+session   required      pam_env.so
+session   optional      pam_krb5.so ignore_root
+session   required      pam_unix.so
+session   optional      pam_sss.so
+session   optional      pam_afs_session.so ignore_root nopag
 EOF
 
 cat > /etc/smartd.conf <<EOF
@@ -262,6 +276,20 @@ setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
+
+cat > /etc/portage/make.profile/packages <<EOF
+*sys-kernel/gentoo-sources:6.18.65
+EOF
+cat > /etc/portage/make.profile/package.use <<EOF
+sys-kernel/gentoo-sources experimental symlink
+EOF
+emerge -jv1 sys-kernel/gentoo-sources
+mkdir -p /usr/src/linux-6.18.65-gentoo-obj
+cp usr/src/linux-obj/.config /usr/src/linux-6.18.65-gentoo-obj
+ln -sfn /usr/src/linux linux-6.18.65-gentoo
+ln -sfn /usr/src/linux-obj linux-6.18.65-gentoo-obj
+make -C /usr/src/linux O=/usr/src/linux-obj modules bzImage
+make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
 
 ### EMERGE, BUILD, INSTALL KERNEL
 

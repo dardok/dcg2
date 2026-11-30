@@ -18,22 +18,22 @@ else
 fi
 [[ "${#P}" -ge 1 ]] || { echo "Passphrase empty" ; exit 1 ; }
 
-if [[ ! -d ${USB_DIR}/boot ]] ; then
-	mkdir -m 0755 -p ${USB_DIR}
-	mount /dev/disk/by-id/${USB_ID}-part2 ${USB_DIR}
-	mkdir -m 0 -p ${USB_DIR}/boot
-	mount /dev/disk/by-id/${USB_ID}-part1 ${USB_DIR}/boot
+if [[ ! -d /mnt/boot ]] ; then
+	mkdir -m 0755 -p /mnt
+	mount /dev/disk/by-id/${USB_ID}-part2 /mnt
+	mkdir -m 0 -p /mnt/boot
+	mount /dev/disk/by-id/${USB_ID}-part1 /mnt/boot
 fi
-KEYSTORE=${USB_DIR}/root/.keystore
+KEYSTORE=/mnt/root/.keystore
 if [[ ! -b /dev/mapper/keystore ]] ; then
 	cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
 	mkdir -m 0 -p ${KEYSTORE}
 	mount /dev/mapper/keystore ${KEYSTORE}
 fi
 
-if [[ ! -e ${USB_DIR}/etc/os-release ]] ; then
+if [[ ! -e /mnt/etc/os-release ]] ; then
 	LATEST_STAGE3=${AUTOBUILDS}/$(curl -fsSLo - ${AUTOBUILDS}/latest-stage3-amd64-hardened-selinux-systemd.txt | awk '/stage3/ { print $1 }')
-	curl -fsSLo - ${LATEST_STAGE3} | tar -C ${USB_DIR} -Jxf -
+	curl -fsSLo - ${LATEST_STAGE3} | tar -C /mnt -Jxf -
 fi
 
 # LATEST_QCOW2=${AUTOBUILDS}/$(curl -fsSLo - ${AUTOBUILDS}/latest-qcow2.txt | awk '/console/ { print $1 }')
@@ -42,18 +42,18 @@ fi
 # guestmount -a /tmp/${QCOW2} -m /dev/sda2 -o nonempty --ro /mnt/usb/mnt
 # guestmount -a /tmp/${QCOW2} -m /dev/sda1 -o nonempty --ro /mnt/usb/mnt/boot
 
-cat /run/systemd/resolve/resolv.conf > ${USB_DIR}/etc/resolv.conf
+cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
-mount --bind /dev ${USB_DIR}/dev
-mount --bind /dev/pts ${USB_DIR}/dev/pts
-mount --bind /proc ${USB_DIR}/proc
-mount --bind /sys ${USB_DIR}/sys
-mount --bind /run ${USB_DIR}/run
-mount -t tmpfs tmpfs ${USB_DIR}/dev/shm
-mount -t tmpfs tmpfs ${USB_DIR}/tmp
-mount -t tmpfs tmpfs ${USB_DIR}/var/tmp
+mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp}
+mount -t proc proc /mnt/proc
+mount --rbind /sys /mnt/sys
+mount --rbind /dev /mnt/dev
+mount --make-rslave /mnt/sys
+mount --make-rslave /mnt/dev
+mount -t tmpfs tmpfs /mnt/tmp
+mount -t tmpfs tmpfs /mnt/var/tmp
 
-TERM=xterm chroot ${USB_DIR} <<"EOC"
+TERM=xterm chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
 set -euo pipefail
 
@@ -207,8 +207,8 @@ gpgconf --homedir /root/.keystore/gpg --kill all
 rm -fr /etc/resolv.conf
 EOC
 
-printf "${HOST}\n" > ${USB_DIR}/etc/hostname
-cat > ${USB_DIR}/etc/systemd/network/mgmt.network <<EOF
+printf "${HOST}\n" > /mnt/etc/hostname
+cat > /mnt/etc/systemd/network/mgmt.network <<EOF
 [Match]
 MACAddress=${MACADDRESS}
 
@@ -222,9 +222,9 @@ EOF
 
 sleep 1
 
-umount -R ${USB_DIR}/{dev{/pts,/shm,},var/tmp,tmp,proc,sys,run}
-umount ${USB_DIR}/root/.keystore
-umount ${USB_DIR}/boot
-umount ${USB_DIR}
+umount -R /mnt/{dev{/pts,/shm,},var/tmp,tmp,proc,sys,run}
+umount /mnt/root/.keystore
+umount /mnt/boot
+umount /mnt
 
 cryptsetup close keystore
