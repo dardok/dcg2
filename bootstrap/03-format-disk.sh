@@ -64,6 +64,7 @@ lvcreate -y -L 128G vg.${SN} -n root
 lvcreate -y -L 128G vg.${SN} -n var
 lvcreate -y -L 64G vg.${SN} -n log
 lvcreate -y -L 32G vg.${SN} -n audit
+lvcreate -y -L 100%FREE vg.${SN} -n home
 udevadm trigger && udevadm settle && sleep 1
 
 PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto ${SYS_DISK}-part2
