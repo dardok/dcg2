@@ -160,6 +160,7 @@ CLEAN_DELAY=0 emerge -c
 eselect news read --quiet ; eselect news purge
 eselect editor set vim
 etc-update --automode -5
+eix-update
 
 mkdir -p /etc/systemd/system/{,serial-}getty@.service.d
 

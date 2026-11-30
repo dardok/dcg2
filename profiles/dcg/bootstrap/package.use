@@ -1,3 +1,2 @@
 app-editors/vim minimal python
 app-editors/vim-core minimal
-sys-kernel/installkernel -dracut ugrd uki ukify
