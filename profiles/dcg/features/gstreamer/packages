@@ -2,3 +2,4 @@
 media-libs/gst-plugins-bad
 media-libs/gst-plugins-good
 media-libs/gst-plugins-ugly
+*dev-util/glslang
