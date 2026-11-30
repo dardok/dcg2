@@ -55,16 +55,15 @@ sleep 1
 
 SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
-cryptsetup -q luksFormat ${SYS_DISK}-part2 --integrity hmac-sha256 <<<${P}
+cryptsetup -q luksFormat ${SYS_DISK}-part2 --perf-no_read_workqueue --perf-no_write_workqueue --integrity hmac-sha256 <<<${P}
 cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
-cryptsetup --perf-no_read_workqueue --perf-no_write_workqueue --persistent refresh luks-${UUID} <<<${P}
 
 pvcreate -ff -y /dev/mapper/luks-${UUID}
 vgcreate -y vg.${SN} /dev/mapper/luks-${UUID}
-lvcreate -y -l 50%FREE vg.${SN} -n root
-lvcreate -y -l 40%FREE vg.${SN} -n var
-lvcreate -y -l 10%FREE vg.${SN} -n log
-lvcreate -y -l 10%FREE vg.${SN} -n audit
+lvcreate -y -L 128G vg.${SN} -n root
+lvcreate -y -L 128G vg.${SN} -n var
+lvcreate -y -L 64G vg.${SN} -n log
+lvcreate -y -L 32G vg.${SN} -n audit
 udevadm trigger && udevadm settle && sleep 1
 
 PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto ${SYS_DISK}-part2

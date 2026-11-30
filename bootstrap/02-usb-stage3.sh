@@ -140,11 +140,11 @@ cat > /etc/portage/package.use/targets <<EOF
 EOF
 
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/DCG-Bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
+root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
 EOF
 
 cat > /etc/fstab <<EOF
-LABEL=DCG-Bootstrap / ext4 rw,noatime 0 1
+LABEL=bootstrap / ext4 rw,noatime 0 1
 EOF
 
 cat > /etc/kernel/uki.conf <<EOF

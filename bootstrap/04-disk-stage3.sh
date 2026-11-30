@@ -47,7 +47,7 @@ fi
 
 cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
-mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp}
+mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
@@ -55,6 +55,8 @@ mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
+mount -t tmpfs tmpfs /mnt/run
+mkdir -p /mnt/run/lock
 
 git -C /mnt/var/db/repos clone https://github.com/dardok/dcg2.git
 chown -R portage:portage /mnt/var/db/repos/dcg2
