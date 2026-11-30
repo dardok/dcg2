@@ -1,5 +1,3 @@
 app-shells/liquidprompt
 sys-apps/mlxup-bin
-sys-cluster/rdma-core
 sys-fabric/mstflint
-sys-process/audit

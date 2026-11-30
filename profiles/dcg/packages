@@ -16,6 +16,7 @@
 *sys-apps/restorecond
 *sys-block/parted
 *sys-boot/efibootmgr
+*sys-boot/grub
 *sys-devel/bc
 *sys-kernel/dracut
 *sys-kernel/linux-firmware

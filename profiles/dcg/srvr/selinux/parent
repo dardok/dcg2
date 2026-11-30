@@ -1,3 +1,2 @@
-..
+dcg2:dcg/srvr
 gentoo:features/selinux
-gentoo:features/hardened/amd64/no-multilib

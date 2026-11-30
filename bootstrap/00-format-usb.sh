@@ -31,11 +31,10 @@ fi
 # usbip list -r 192.168.181.20
 # usbip attach -r 192.168.181.20 -b 3-1
 
-blockdev --rereadpt ${USB_DISK}
 dd if=/dev/zero of=${USB_DISK} bs=512c count=2048 status=noxfer
 dd if=/dev/zero of=${USB_DISK} bs=512c seek=$(($(lsblk -n -b -d -o SIZE ${USB_DISK}) / 512 - 32)) bs=512 count=32 status=noxfer
-udevadm trigger && udevadm settle
-blockdev --rereadpt ${USB_DISK}
+udevadm trigger && udevadm settle && sleep 1
+blockdev --rereadpt ${USB_DISK} && sleep 1
 
 parted ---pretend-input-tty ${USB_DISK} <<EOF
 mklabel gpt
@@ -43,7 +42,7 @@ mkpart primary 0% 512M
 name 1 "Bootstrap EFI System Partition"
 toggle 1 boot
 mkpart primary 512M 90%
-name 2 "Bootstrap Gentoo GNU/Linux"
+name 2 "Bootstrap Root"
 mkpart primary 90% 100%
 name 3 "Bootstrap Keystore"
 EOF
@@ -60,20 +59,18 @@ while [[ ! -b ${USB_DISK}-part2 ]] ; do
 	echo "Waiting for ${USB_DISK}-part2"
 	sleep 1
 done
-mkfs.ext4 -F -L "DCG-Bootstrap" ${USB_DISK}-part2
+mkfs.ext4 -F -L "bootstrap" ${USB_DISK}-part2
 
 while [[ ! -b ${USB_DISK}-part3 ]] ; do
 	echo "Waiting for ${USB_DISK}-part3"
 	sleep 1
 done
 
-cryptsetup -q luksFormat ${USB_DISK}-part3 --integrity hmac-sha256 <<<${P}
+cryptsetup -q luksFormat --type=luks2 ${USB_DISK}-part3 --label=keystore --perf-no_read_workqueue --perf-no_write_workqueue --integrity=hmac-sha256 <<<${P}
 cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
-cryptsetup --perf-no_read_workqueue --perf-no_write_workqueue --persistent refresh keystore <<<${P}
-mkfs.ext4 -F -L "DCG-Keystore" /dev/mapper/keystore
-udevadm trigger && udevadm settle
-
-sleep 1
+mkfs.ext4 -F -L "keystore" /dev/mapper/keystore
+udevadm trigger && udevadm settle && sleep 1
+blockdev --rereadpt ${USB_DISK} && sleep 1
 
 cryptsetup close keystore
 

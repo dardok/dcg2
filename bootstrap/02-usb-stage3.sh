@@ -44,7 +44,7 @@ fi
 
 cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
-mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp}
+mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
@@ -52,6 +52,10 @@ mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
+mount -t tmpfs tmpfs /mnt/run
+mkdir -p /mnt/run/lock
+
+exit 0
 
 TERM=xterm chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
@@ -101,6 +105,7 @@ printf "BINPKG_GPG_SIGNING_KEY=\"0x${DCG_SSB_ID}\"\n" >> /etc/portage/make.conf
 
 emerge-webrsync && eselect news read --quiet ; eselect news purge
 
+rm -fr /var/db/repos/dcg2
 mkdir -p /var/db/repos/dcg2
 curl -fsSLo - https://github.com/dardok/dcg2/archive/refs/heads/main.tar.gz | \
 	tar -C /var/db/repos/dcg2 -zvxf - --strip-components=1
@@ -222,9 +227,6 @@ EOF
 
 sleep 1
 
-umount -R /mnt/{dev{/pts,/shm,},var/tmp,tmp,proc,sys,run}
-umount /mnt/root/.keystore
-umount /mnt/boot
-umount /mnt
+umount -R /mnt
 
 cryptsetup close keystore
