@@ -7,7 +7,5 @@
 *net-ftp/atftp
 *net-misc/chrony
 *net-misc/kea
-*net-nds/openldap
-*sys-apps/cracklib-words
 *sys-firmware/ipxe
 *www-servers/apache

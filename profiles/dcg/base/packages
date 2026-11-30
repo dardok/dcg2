@@ -1,5 +1,6 @@
 *app-admin/sudo
 *app-misc/tmuxp
+*dev-util/pahole
 *net-fs/nfs-utils
 *net-misc/lldpd
 *sys-apps/ethtool
@@ -8,5 +9,5 @@
 *sys-apps/smartmontools
 *sys-auth/sssd
 *sys-cluster/rdma-core
-*sys-kernel/installkernel
+*sys-devel/bc
 *sys-process/audit

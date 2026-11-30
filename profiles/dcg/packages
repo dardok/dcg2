@@ -7,9 +7,9 @@
 *app-portage/gentoolkit
 *app-shells/bash-completion
 *app-shells/liquidprompt
-*dev-util/pahole
 *dev-vcs/git
 *net-misc/socat
+*sys-apps/cracklib-words
 *sys-apps/ipmitool
 *sys-apps/mlxup-bin
 *sys-apps/nvme-cli
@@ -17,8 +17,8 @@
 *sys-block/parted
 *sys-boot/efibootmgr
 *sys-boot/grub
-*sys-devel/bc
 *sys-kernel/dracut
+*sys-kernel/installkernel
 *sys-kernel/linux-firmware
 *sys-fabric/mstflint
 *sys-firmware/intel-microcode
