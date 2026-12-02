@@ -62,7 +62,7 @@ require {
 	class lnk_file { create getattr read };
 	class process { dyntransition noatsecure rlimitinh siginh };
 	class security read_policy;
-	class sock_file { create write };
+	class sock_file { create getattr write };
 	class system firmware_load;
 	class unix_stream_socket connectto;
 }
@@ -81,7 +81,7 @@ allow lvm_t unlabeled_t:dir search;
 
 #============= portage_fetch_t ==============
 allow portage_fetch_t portage_gpg_t:dir setattr;
-allow portage_fetch_t portage_gpg_t:sock_file create;
+allow portage_fetch_t portage_gpg_t:sock_file { create getattr write };
 allow portage_fetch_t user_runtime_root_t:dir search;
 allow portage_fetch_t var_lock_t:file read;
 
