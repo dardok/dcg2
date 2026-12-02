@@ -12,6 +12,7 @@ gen_require(`
 	type local_login_t;
 	type lvm_t;
 	type mount_t;
+	type load_policy_t;
 	type portage_conf_t;
 	type portage_fetch_t;
 	type portage_gpg_t;
@@ -47,6 +48,7 @@ gen_require(`
 	type systemd_userdbd_t;
 	type udev_t;
 	type unreserved_port_t;
+	type user_runtime_t;
 	type user_runtime_root_t;
 	type var_lock_t;
 ')
@@ -64,6 +66,9 @@ allow kernel_t self:system firmware_load;
 portage_compile_domain(kmod_t)
 logging_write_generic_logs(kmod_t)
 
+#============= load_policy_t ==============
+allow load_policy_t portage_t:fifo_file { read write };
+
 #============= lvm_t ==============
 allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
 init_search_keys(lvm_t)
@@ -75,8 +80,10 @@ init_read_runtime_files(mount_t)
 init_search_units(portage_fetch_t)
 rpc_manage_nfs_rw_content(portage_fetch_t)
 allow portage_fetch_t portage_gpg_t:dir setattr;
-allow portage_fetch_t portage_gpg_t:sock_file create;
-allow portage_fetch_t user_runtime_root_t:dir search;
+allow portage_fetch_t portage_gpg_t:sock_file { create getattr setattr write };
+allow portage_fetch_t user_runtime_root_t:dir { search watch };
+allow portage_fetch_t user_runtime_t:dir { add_name create getattr read search watch write };
+allow portage_fetch_t user_runtime_t:sock_file { create getattr setattr write };
 allow portage_fetch_t var_lock_t:file read;
 
 #============= portage_sandbox_t ==============
