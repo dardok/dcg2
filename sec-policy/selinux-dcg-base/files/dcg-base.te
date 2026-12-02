@@ -112,7 +112,7 @@ allow systemd_nsresourced_t fs_t:filesystem getattr;
 allow systemd_nsresourced_t self:capability net_admin;
 
 #============= systemd_pcrphase_t ==============
-allow systemd_pcrphase_t dosfs_t:dir { add_name create getattr open read remove_name write };
+allow systemd_pcrphase_t dosfs_t:dir { add_name create getattr open read remove_name search write };
 allow systemd_pcrphase_t dosfs_t:file { create rename setattr write };
 allow systemd_pcrphase_t init_var_lib_t:dir create;
 allow systemd_pcrphase_t nsfs_t:file getattr;
