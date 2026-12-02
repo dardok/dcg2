@@ -206,6 +206,7 @@ EOF
 
 setsebool -P systemd_tmpfiles_manage_all on
 setsebool -P global_ssp on
+setsebool -P allow_polyinstantiation on
 # setsebool -P user_tcp_server on
 # setsebool -P user_udp_server on
 
@@ -262,26 +263,28 @@ EOF
 cat > /etc/audit/rules.d/30-stig.rules <<EOF
 -a always,exit -F arch=b64 -S adjtimex,settimeofday -F key=time-change
 -a always,exit -F arch=b64 -S clock_settime -F a0=0x0 -F key=time-change
--w /etc/timezone -p wa -k time-change
--w /etc/localtime -p wa -k time-change
--w /etc/passwd -p wa -k identity
--w /etc/shadow -p wa -k identity
--w /etc/group -p wa -k identity
--w /etc/gshadow -p wa -k identity
--w /etc/krb5.conf -p wa -k authentication
--w /etc/pam.d/system-auth -p wa -k authentication
--w /etc/pam.d/sudo -p wa -k authentication
--w /etc/security/ -p wa -k authentication
--w /etc/ssh/ssh_config -p wa -k authentication
--w /etc/ssh/sshd_config -p wa -k authentication
--w /etc/sssd/sssd.conf -p wa -k authentication
--w /etc/sudoers -p wa -k actions
--w /etc/sudoers.d/ -p wa -k actions
+-a always,exit -F path=/etc/timezone -F perm=wa -k time-change
+-a always,exit -F path=/etc/localtime -F perm=wa -k time-change
+-a always,exit -F path=/etc/passwd -F perm=wa -k identity
+-a always,exit -F path=/etc/shadow -F perm=wa -k identity
+-a always,exit -F path=/etc/group -F perm=wa -k identity
+-a always,exit -F path=/etc/gshadow -F perm=wa -k identity
+-a always,exit -F path=/etc/krb5.conf -F perm=wa -k authentication
+-a always,exit -F path=/etc/pam.d/system-auth -F perm=wa -k authentication
+-a always,exit -F path=/etc/pam.d/sudo -F perm=wa -k authentication
+-a always,exit -F dir=/etc/security/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/ssh/ssh_config -F perm=wa -k authentication
+-a always,exit -F dir=/etc/ssh/ssh_config.d/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/ssh/sshd_config -F perm=wa -k authentication
+-a always,exit -F dir=/etc/ssh/sshd_config.d/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/sssd/sssd.conf -F perm=wa -k authentication
+-a always,exit -F path=/etc/sudoers -F perm=wa -k actions
+-a always,exit -F dir=/etc/sudoers.d/ -F perm=wa -k actions
 -a always,exit -F arch=b64 -S sethostname,setdomainname -F key=system-locale
--w /etc/locale.gen -p wa -k system-locale
--w /etc/issue -p wa -k system-locale
--w /etc/hosts -p wa -k system-locale
--w /etc/hostname -p wa -k system-locale
+-a always,exit -F path=/etc/locale.gen -F perm=wa -k system-locale
+-a always,exit -F path=/etc/issue -F perm=wa -k system-locale
+-a always,exit -F path=/etc/hosts -F perm=wa -k system-locale
+-a always,exit -F path=/etc/hostname -F perm=wa -k system-locale
 -a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
 -a always,exit -F arch=b64 -S chown,fchown,lchown,fchownat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
 -a always,exit -F arch=b64 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
@@ -360,6 +363,7 @@ systemctl enable haveged
 semanage login -a -s root root
 sed -i -e 's/^root.*/root ALL=(ALL:ALL) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: ALL/g' /etc/sudoers
 
+sepolgen-ifgen
 setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 
 gpgconf --homedir /etc/portage/gnupg --kill all
