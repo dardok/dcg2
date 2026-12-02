@@ -1,6 +1,6 @@
 net-libs/nghttp2 xml
 net-libs/ngtcp2 gnutls
-sys-apps/systemd boot cryptsetup curl pkcs11 secureboot tpm ukify
+sys-apps/systemd bpf boot cryptsetup curl pkcs11 policykit remote secureboot tpm ukify
 sys-boot/grub secureboot -themes
 sys-fs/cryptsetup passwdqc
 sys-fs/lvm2 lvm
