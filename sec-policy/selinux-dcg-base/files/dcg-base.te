@@ -84,9 +84,6 @@ allow portage_fetch_t portage_gpg_t:sock_file create;
 allow portage_fetch_t user_runtime_root_t:dir search;
 allow portage_fetch_t var_lock_t:file read;
 
-#============= portage_t ==============
-allow portage_t node_t:udp_socket node_bind;
-
 #============= sshd_t ==============
 allow sshd_t chkpwd_t:process { noatsecure rlimitinh siginh };
 allow sshd_t staff_t:process { noatsecure rlimitinh siginh };
