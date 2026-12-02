@@ -13,6 +13,7 @@ require {
 	type fs_t;
 	type getty_t;
 	type init_t;
+	type init_var_lib_t;
 	type kernel_t;
 	type kmod_t;
 	type lvm_t;
