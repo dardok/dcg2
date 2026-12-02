@@ -42,6 +42,7 @@ gen_require(`
 	type systemd_pcrphase_t;
 	type systemd_resolved_t;
 	type systemd_tmpfiles_t;
+	type systemd_userdbd_runtime_t;
 	type systemd_userdbd_t;
 	type udev_t;
 	type unreserved_port_t;
@@ -202,6 +203,7 @@ fs_getattr_xattr_fs(systemd_nsresourced_t)
 
 #============= systemd_pcrphase_t ==============
 allow systemd_pcrphase_t self:capability dac_read_search;
+allow systemd_pcrphase_t systemd_userdbd_runtime_t:dir { read search };
 fs_getattr_nsfs_files(systemd_pcrphase_t)
 fs_list_tmpfs(systemd_pcrphase_t)
 fs_read_dos_files(systemd_pcrphase_t)
