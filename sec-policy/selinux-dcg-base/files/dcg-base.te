@@ -35,6 +35,7 @@ gen_require(`
 	type sysadm_systemd_t;
 	type sysadm_t;
 	type syslogd_t;
+	type sysfs_t;
 	type system_dbusd_t;
 	type systemd_generator_t;
 	type systemd_logind_t;
@@ -216,8 +217,9 @@ allow systemd_nsresourced_t self:capability2 perfmon;
 fs_getattr_xattr_fs(systemd_nsresourced_t)
 
 #============= systemd_pcrphase_t ==============
-allow systemd_pcrphase_t self:capability dac_read_search;
+allow systemd_pcrphase_t self:capability { net_admin dac_read_search} ;
 allow systemd_pcrphase_t systemd_userdbd_runtime_t:dir { read search };
+allow systemd_pcrphase_t sysfs_t:filesystem getattr;
 fs_getattr_nsfs_files(systemd_pcrphase_t)
 fs_list_tmpfs(systemd_pcrphase_t)
 fs_read_dos_files(systemd_pcrphase_t)
