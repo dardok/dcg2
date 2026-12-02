@@ -56,8 +56,8 @@ require {
 
 	class capability { dac_read_search mknod net_admin };
 	class capability2 { bpf perfmon };
-	class dir { add_name create getattr open read search setattr write };
-	class file { execute getattr ioctl map open read };
+	class dir { add_name create getattr open read remove_name search setattr write };
+	class file { create execute getattr ioctl map open read rename setattr write };
 	class filesystem getattr;
 	class lnk_file { create getattr read };
 	class process { dyntransition noatsecure rlimitinh siginh };
@@ -112,8 +112,8 @@ allow systemd_nsresourced_t fs_t:filesystem getattr;
 allow systemd_nsresourced_t self:capability net_admin;
 
 #============= systemd_pcrphase_t ==============
-allow systemd_pcrphase_t dosfs_t:dir { getattr search };
-allow systemd_pcrphase_t dosfs_t:file { getattr open read };
+allow systemd_pcrphase_t dosfs_t:dir { add_name create open read remove_name write };
+allow systemd_pcrphase_t dosfs_t:file { create rename setattr write };
 allow systemd_pcrphase_t init_var_lib_t:dir create;
 allow systemd_pcrphase_t nsfs_t:file getattr;
 allow systemd_pcrphase_t sysfs_t:filesystem getattr;
