@@ -48,7 +48,7 @@ require {
 	type user_home_dir_t;
 	class capability { dac_read_search mknod net_admin };
 	class capability2 { bpf perfmon };
-	class dir { add_name getattr open read search write };
+	class dir { add_name create getattr open read search write };
 	class file { execute getattr ioctl map open read };
 	class filesystem getattr;
 	class lnk_file { create getattr read };
@@ -96,6 +96,7 @@ allow systemd_nsresourced_t self:capability net_admin;
 #============= systemd_pcrphase_t ==============
 allow systemd_pcrphase_t dosfs_t:dir { getattr search };
 allow systemd_pcrphase_t dosfs_t:file { getattr open read };
+allow systemd_pcrphase_t init_var_lib_t:dir create;
 allow systemd_pcrphase_t nsfs_t:file getattr;
 allow systemd_pcrphase_t sysfs_t:filesystem getattr;
 allow systemd_pcrphase_t systemd_userdbd_runtime_t:dir search;
