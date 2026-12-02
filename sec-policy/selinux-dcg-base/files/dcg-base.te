@@ -14,6 +14,7 @@ gen_require(`
 	type mount_t;
 	type portage_conf_t;
 	type portage_fetch_t;
+	type portage_gpg_t;
 	type portage_sandbox_t;
 	type portage_t;
 	type portage_tmp_t;
@@ -46,6 +47,8 @@ gen_require(`
 	type systemd_userdbd_t;
 	type udev_t;
 	type unreserved_port_t;
+	type user_runtime_root_t;
+	type var_lock_t;
 ')
 
 #============= auditd_log_t ==============
