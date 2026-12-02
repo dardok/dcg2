@@ -17,7 +17,11 @@ require {
 	type kmod_t;
 	type lvm_t;
 	type mount_runtime_t;
+	type node_t;
 	type nsfs_t;
+	type portage_fetch_t;
+	type portage_gpg_t;
+	type portage_t;
 	type proc_t;
 	type restorecond_exec_t;
 	type security_t;
@@ -46,9 +50,12 @@ require {
 	type udev_t;
 	type unlabeled_t;
 	type user_home_dir_t;
+	type user_runtime_root_t;
+	type var_lock_t;
+
 	class capability { dac_read_search mknod net_admin };
 	class capability2 { bpf perfmon };
-	class dir { add_name create getattr open read search write };
+	class dir { add_name create getattr open read search setattr write };
 	class file { execute getattr ioctl map open read };
 	class filesystem getattr;
 	class lnk_file { create getattr read };
@@ -70,6 +77,15 @@ allow kernel_t self:system firmware_load;
 
 #============= lvm_t ==============
 allow lvm_t unlabeled_t:dir search;
+
+#============= portage_fetch_t ==============
+allow portage_fetch_t portage_gpg_t:dir setattr;
+allow portage_fetch_t portage_gpg_t:sock_file create;
+allow portage_fetch_t user_runtime_root_t:dir search;
+allow portage_fetch_t var_lock_t:file read;
+
+#============= portage_t ==============
+allow portage_t node_t:udp_socket node_bind;
 
 #============= sshd_t ==============
 allow sshd_t chkpwd_t:process { noatsecure rlimitinh siginh };
