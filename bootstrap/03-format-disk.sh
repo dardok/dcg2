@@ -64,22 +64,24 @@ lvcreate -y -L 128G vg.${SN} -n root
 lvcreate -y -L 128G vg.${SN} -n var
 lvcreate -y -L 64G vg.${SN} -n log
 lvcreate -y -L 32G vg.${SN} -n audit
-lvcreate -y -L 100%FREE vg.${SN} -n home
+lvcreate -y -l 100%FREE vg.${SN} -n home
 udevadm trigger && udevadm settle && sleep 1
 
 PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto ${SYS_DISK}-part2
 
-mkfs.xfs -L root -f /dev/mapper/vg.${SN}-root
-mount /dev/mapper/vg.${SN}-root /mnt
+mkfs.xfs -L root -f /dev/vg.${SN}/root
+mount /dev/vg.${SN}/root /mnt
 mkdir -p -m 0 /mnt/var
-mkfs.xfs -L var -f /dev/mapper/vg.${SN}-var
-mount /dev/mapper/vg.${SN}-var /mnt/var
+mkfs.xfs -L var -f /dev/vg.${SN}/var
+mount /dev/vg.${SN}/var /mnt/var
 mkdir -p -m 0 /mnt/var/log
-mkfs.xfs -L log -f /dev/mapper/vg.${SN}-log
-mount /dev/mapper/vg.${SN}-log /mnt/var/log
+mkfs.xfs -L log -f /dev/vg.${SN}/log
+mount /dev/vg.${SN}/log /mnt/var/log
 mkdir -p -m 0 /mnt/var/log/audit
-mkfs.xfs -L audit -f /dev/mapper/vg.${SN}-audit
-mount /dev/mapper/vg.${SN}-audit /mnt/var/log/audit
+mkfs.xfs -L audit -f /dev/vg.${SN}/audit
+mount /dev/vg.${SN}/audit /mnt/var/log/audit
+mkdir -p -m 0 /mnt/home
+mkfs.btrfs -L home -f /dev/vg.${SN}/home
 
 umount -R /mnt
 dmsetup remove_all -f

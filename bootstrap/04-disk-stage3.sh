@@ -27,11 +27,11 @@ cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
 udevadm trigger && udevadm settle
 vgchange -ay
 
-mkdir -m 0755 -p /mnt
 mount /dev/vg.${SN}/root /mnt
 mount /dev/vg.${SN}/var /mnt/var
 mount /dev/vg.${SN}/log /mnt/var/log
 mount /dev/vg.${SN}/audit /mnt/var/log/audit
+mount /dev/vg.${SN}/home /mnt/home
 mkdir -m 0 -p /mnt/boot
 mount ${SYS_DISK}-part1 /mnt/boot
 
@@ -51,19 +51,23 @@ mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
+mount --rbind /run /mnt/run
 mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
+mount --make-rslave /mnt/run
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
-mount -t tmpfs tmpfs /mnt/run
-mkdir -p /mnt/run/lock
 
 git -C /mnt/var/db/repos clone https://github.com/dardok/dcg2.git
 chown -R portage:portage /mnt/var/db/repos/dcg2
 
+tar -C /var/cache -cf - binpkgs distfiles | tar -C /mnt/var/cache -xf -
+
 TERM=xterm SYS_DISK=${SYS_DISK} SN=${SN} UUID=${UUID} chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
 set -euo pipefail
+
+umount /sys/fs/selinux
 
 ln -sfn ../usr/share/zoneinfo/UTC /etc/localtime
 printf "C\nen_US\n" > /etc/locale.gen
@@ -111,7 +115,7 @@ USE="${USE} lto pgo"
 FEATURES="buildpkg binpkg-signing binpkg-request-signature"
 BINPKG_FORMAT="gpkg"
 BINPKG_GPG_SIGNING_GPG_HOME="/etc/portage/gnupg"
-BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /run/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
+BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /var/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
 SECUREBOOT_SIGN_KEY="/root/.keystore/pki/secureboot/DCG_DB.key"
 SECUREBOOT_SIGN_CERT="/root/.keystore/pki/secureboot/DCG_DB.crt"
 EOF
@@ -154,11 +158,12 @@ luks-${UUID} UUID=${UUID} none luks,tpm2-device=auto
 EOF
 
 cat > /etc/fstab <<EOF
-UUID=${BOOT_UUID} /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 0
-LABEL=root / xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=var /var xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=log /var/log xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 0
+UUID=${BOOT_UUID} /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 2
+LABEL=root / xfs defaults,x-systemd.device-timeout=0 0 1
+LABEL=var /var xfs defaults,x-systemd.device-timeout=0 0 2
+LABEL=log /var/log xfs defaults,x-systemd.device-timeout=0 0 2
+LABEL=audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 2
+LABEL=home /home btrfs defaults,x-systemd.device-timeout=0 0 2
 EOF
 
 cat > /etc/kernel/uki.conf <<EOF
@@ -169,12 +174,29 @@ SecureBootCertificate=/root/.keystore/pki/secureboot/DCG_DB.crt
 EOF
 
 USE="-openldap" emerge -jvbkUDut --keep-going @world && emerge -jvbkUDut --keep-going @world || exit 1
-emerge -jvbk1 $(qlist -IU | grep " python_targets_python3_13" | awk '{ print $1 }' | tr '\n' ' ')
 CLEAN_DELAY=0 emerge -c
 eselect news read --quiet ; eselect news purge
 eselect editor set vim
+eix-update
 
-systemctl enable auditd
+cat > /etc/portage/make.profile/packages <<EOF
+*sys-kernel/gentoo-sources
+EOF
+cat > /etc/portage/make.profile/package.use <<EOF
+sys-kernel/gentoo-sources experimental symlink
+sys-kernel/installkernel efistub
+EOF
+cat > /etc/portage/make.profile/package.mask <<EOF
+>=sys-kernel/gentoo-sources-10
+EOF
+systemctl enable kernel-bootcfg-boot-successful
+emerge -jv1 sys-kernel/gentoo-sources
+KVER=$(qlist -ICv -F '%{PVR}' sys-kernel/gentoo-sources)
+mkdir -p /usr/src/linux-${KVER}-gentoo-obj
+cp /var/db/repos/dcg2/bootstrap/usr/src/linux-obj/.config /usr/src/linux-${KVER}-gentoo-obj
+ln -sfn linux-${KVER}-gentoo-obj /usr/src/linux-obj
+make -C /usr/src/linux O=/usr/src/linux-obj -j24 modules bzImage
+make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
 
 mkdir -p /etc/systemd/system/systemd-tpm2-setup.service.d
 cat > /etc/systemd/system/systemd-tpm2-setup.service.d/env.conf <<EOF
@@ -184,8 +206,8 @@ EOF
 
 setsebool -P systemd_tmpfiles_manage_all on
 setsebool -P global_ssp on
-setsebool -P user_tcp_server on
-setsebool -P user_udp_server on
+# setsebool -P user_tcp_server on
+# setsebool -P user_udp_server on
 
 cp /usr/share/pam/security/faillock.conf /etc/security/faillock.conf
 semanage fcontext -a -t etc_t /etc/security/faillock.conf
@@ -231,6 +253,70 @@ session   optional      pam_sss.so
 session   optional      pam_afs_session.so ignore_root nopag
 EOF
 
+cat > /etc/audit/rules.d/10-base-config.rules  <<EOF
+-D
+-b 8192
+--backlog_wait_time 0
+-f 1
+EOF
+cat > /etc/audit/rules.d/30-stig.rules <<EOF
+-a always,exit -F arch=b64 -S adjtimex,settimeofday -F key=time-change
+-a always,exit -F arch=b64 -S clock_settime -F a0=0x0 -F key=time-change
+-w /etc/timezone -p wa -k time-change
+-w /etc/localtime -p wa -k time-change
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/krb5.conf -p wa -k authentication
+-w /etc/pam.d/system-auth -p wa -k authentication
+-w /etc/pam.d/sudo -p wa -k authentication
+-w /etc/security/ -p wa -k authentication
+-w /etc/ssh/ssh_config -p wa -k authentication
+-w /etc/ssh/sshd_config -p wa -k authentication
+-w /etc/sssd/sssd.conf -p wa -k authentication
+-w /etc/sudoers -p wa -k actions
+-w /etc/sudoers.d/ -p wa -k actions
+-a always,exit -F arch=b64 -S sethostname,setdomainname -F key=system-locale
+-w /etc/locale.gen -p wa -k system-locale
+-w /etc/issue -p wa -k system-locale
+-w /etc/hosts -p wa -k system-locale
+-w /etc/hostname -p wa -k system-locale
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S chown,fchown,lchown,fchownat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S open,truncate,ftruncate,creat,openat,open_by_handle_at -F exit=-EACCES -F auid>=1000 -F auid!=4294967295 -F key=access
+-a always,exit -F arch=b64 -S open,truncate,ftruncate,creat,openat,open_by_handle_at -F exit=-EPERM -F auid>=1000 -F auid!=4294967295 -F key=access
+-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=4294967295 -F key=export
+EOF
+cat > /etc/audit/rules.d/31-privileged.rules <<EOF
+-a always,exit -F path=/bin/passwd -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/bin/ping -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/bin/su -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/sbin/mount.nfs -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/atop -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/cgexec -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chage -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chfn -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chsh -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/expiry -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/fusermount -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/gpasswd -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/ksu -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/mailq -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/mandb -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/man -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newgidmap -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newgrp -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newuidmap -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/pkexec -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/staprun -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/sudo -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/sbin/nullmailer-queue -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/sbin/rscsi -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+EOF
+systemctl enable auditd
+
 cat > /etc/smartd.conf <<EOF
 DEVICESCAN -a -o on -S on -s (S/../.././02|L/../../6/03) -H -m root
 EOF
@@ -263,7 +349,7 @@ EOF
 
 useradd -G wheel toor
 semanage login -a -s staff_u toor
-printf "toor:$(openssl rand -base64 32)" | chpasswd
+printf "toor:$(openssl rand -base64 16)" | chpasswd
 mkdir -m 0750 /home/toor/.ssh && cat > /home/toor/.ssh/authorized_keys <<EOF                                                                                                                                                            
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
 EOF
@@ -278,22 +364,6 @@ setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
-
-cat > /etc/portage/make.profile/packages <<EOF
-*sys-kernel/gentoo-sources:6.18.65
-EOF
-cat > /etc/portage/make.profile/package.use <<EOF
-sys-kernel/gentoo-sources experimental symlink
-EOF
-emerge -jv1 sys-kernel/gentoo-sources
-mkdir -p /usr/src/linux-6.18.65-gentoo-obj
-cp usr/src/linux-obj/.config /usr/src/linux-6.18.65-gentoo-obj
-ln -sfn /usr/src/linux linux-6.18.65-gentoo
-ln -sfn /usr/src/linux-obj linux-6.18.65-gentoo-obj
-make -C /usr/src/linux O=/usr/src/linux-obj modules bzImage
-make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
-
-### EMERGE, BUILD, INSTALL KERNEL
 
 rm -fr /etc/resolv.conf
 EOC
@@ -313,11 +383,7 @@ EOF
 
 sleep 1
 
-umount -R /mnt/{dev{/pts,/shm,},var/tmp,tmp,proc,sys,run}
-umount /mnt/root/.keystore
-umount /mnt/boot
 umount -R /mnt
-
 cryptsetup close keystore
 
 # efibootmgr -v -c -b 0 -d /dev/sda -L Gentoo -l \\EFI\\Linux\\gentoo-6.18.35-gentoo-dist-bin.efi

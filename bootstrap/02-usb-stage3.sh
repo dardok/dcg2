@@ -48,14 +48,12 @@ mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
+mount --rbind /run /mnt/run
 mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
+mount --make-rslave /mnt/run
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
-mount -t tmpfs tmpfs /mnt/run
-mkdir -p /mnt/run/lock
-
-exit 0
 
 TERM=xterm chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
@@ -97,7 +95,7 @@ LC_MESSAGES="C.UTF-8"
 FEATURES="buildpkg binpkg-signing getbinpkg binpkg-request-signature"
 BINPKG_FORMAT="gpkg"
 BINPKG_GPG_SIGNING_GPG_HOME="/etc/portage/gnupg"
-BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /run/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
+BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /var/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
 SECUREBOOT_SIGN_KEY="/root/.keystore/pki/secureboot/DCG_DB.key"
 SECUREBOOT_SIGN_CERT="/root/.keystore/pki/secureboot/DCG_DB.crt"
 EOF
@@ -140,7 +138,7 @@ cat > /etc/portage/package.use/targets <<EOF
 EOF
 
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
+root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=0 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
 EOF
 
 cat > /etc/fstab <<EOF
@@ -225,6 +223,8 @@ Gateway=${GATEWAY}
 [Link]
 MTUBytes=9000
 EOF
+
+[[ -e ${DIR}/.vars.sh ]] && cp ${DIR}/.vars.sh /mnt/root/vars.sh && ln -sfn /mnt/var/db/repos/dcg2/bootstrap/.vars.sh /root/vars.sh
 
 sleep 1
 

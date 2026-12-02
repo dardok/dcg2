@@ -215,6 +215,7 @@ if [[ ! -d ${PKI_HOME} ]] ; then
 			-nodes -newkey rsa:4096 -sha384 -quiet \
 			-keyout ${PKI_HOME}/secureboot/DCG_DB.key -subj "${DN}/CN=DCG Secure Boot DB" \
 	)
+	cat ${PKI_HOME}/secureboot/DCG_DB.{crt,key} > ${PKI_HOME}/secureboot/DCG_DB.pem
 fi
 
 ## GPG
