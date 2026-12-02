@@ -1,13 +1,15 @@
 sec-policy/selinux-base
 sec-policy/selinux-base-policy
 sec-policy/selinux-bind
-sec-policy/selinux-dcg-base
 sec-policy/selinux-dbus
+sec-policy/selinux-dcg-base
 sec-policy/selinux-dirmngr
 sec-policy/selinux-dracut
+sec-policy/selinux-entropyd
 sec-policy/selinux-git
 sec-policy/selinux-gpg
 sec-policy/selinux-ipmitool
+sec-policy/selinux-kdump
 sec-policy/selinux-loadkeys
 sec-policy/selinux-makewhatis
 sec-policy/selinux-mandb
@@ -16,6 +18,7 @@ sec-policy/selinux-rpcbind
 sec-policy/selinux-samba
 sec-policy/selinux-sasl
 sec-policy/selinux-screen
+sec-policy/selinux-smartmon
 sec-policy/selinux-sssd
 sec-policy/selinux-sudo
 sec-policy/selinux-tftp
