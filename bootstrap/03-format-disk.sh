@@ -26,7 +26,7 @@ dmsetup remove_all -f
 blockdev --rereadpt ${SYS_DISK}
 dd if=/dev/zero of=${SYS_DISK} bs=512c count=2048 status=noxfer
 dd if=/dev/zero of=${SYS_DISK} bs=512c seek=$(($(lsblk -n -b -d -o SIZE ${SYS_DISK}) / 512 - 32)) bs=512 count=32 status=noxfer
-udevadm trigger && udevadm settle
+udevadm trigger && udevadm settle && sleep 1
 blockdev --rereadpt ${SYS_DISK}
 
 parted ---pretend-input-tty ${SYS_DISK} <<EOF
