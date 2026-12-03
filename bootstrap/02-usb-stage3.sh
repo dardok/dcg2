@@ -160,6 +160,15 @@ eix-update
 eclean-pkg -d
 eclean-dist
 
+git config --global --add safe.directory /var/db/repos/dcg2
+rm -fr /var/db/repos/dcg2
+git -C /var/db/repos clone https://github.com/dardok/dcg2.git
+chown -R portage:portage /var/db/repos/dcg2
+cat >> /etc/portage/repos.conf/dcg2.conf <<-EOF
+sync-type = git
+sync-uri = https://github.com/dardok/dcg2.git
+EOF
+
 mkdir -p /etc/systemd/system/{,serial-}getty@.service.d
 
 cat > /etc/systemd/system/getty@.service.d/autologin.conf <<-"EOF"
