@@ -194,7 +194,7 @@ setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
 
-rm -fr /etc/resolv.conf
+rm -fr /etc/resolv.conf ; ln -sfn /run/systemd/resolve/resolv.conf /etc/resolv.conf
 EOC
 
 printf "${HOST}\n" > /mnt/etc/hostname
