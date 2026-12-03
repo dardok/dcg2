@@ -23,11 +23,11 @@ fi
 [[ "${#P}" -ge 1 && "${P}" == "${P2}" ]] || { echo "Passphrase empty or does not match" ; exit 1 ; }
 
 dmsetup remove_all -f
-blockdev --rereadpt ${SYS_DISK}
+blockdev --rereadpt ${SYS_DISK} && sleep 1
 dd if=/dev/zero of=${SYS_DISK} bs=512c count=2048 status=noxfer
 dd if=/dev/zero of=${SYS_DISK} bs=512c seek=$(($(lsblk -n -b -d -o SIZE ${SYS_DISK}) / 512 - 32)) bs=512 count=32 status=noxfer
 udevadm trigger && udevadm settle && sleep 1
-blockdev --rereadpt ${SYS_DISK}
+blockdev --rereadpt ${SYS_DISK} && sleep 1
 
 parted ---pretend-input-tty ${SYS_DISK} <<EOF
 mklabel gpt
@@ -73,8 +73,8 @@ for LV in root var log audit home ; do
 	cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
 	mkfs.xfs -L ${LV} -f /dev/mapper/luks-${LV_UUID}
 
-	[ ${LV} == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
-	[ ${LV} == "home" ] && MNT=/mnt/home
+	[ "${LV}" == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
+	[ "${LV}" == "home" ] && MNT=/mnt/home
 	mkdir -p -m 0 ${MNT}
 	mount /dev/mapper/luks-${LV_UUID} ${MNT}
 done

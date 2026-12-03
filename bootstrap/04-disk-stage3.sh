@@ -22,15 +22,16 @@ else
 fi
 [[ "${#P}" -ge 1 ]] || { echo "Passphrase empty" ; exit 1 ; }
 
-SYS_PART_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
 SYS_SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 
-MNT=/mnt
+vgchange -ay
+
 for LV in root var log audit home ; do
 	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
-	cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
+	[ -b /dev/mapper/luks-${LV_UUID} ] || cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
+	[ ${LV} == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
 	[ ${LV} == "home" ] && MNT=/mnt/home
-	mount /dev/vg.${SYS_SN}/${LV} ${MNT}
+	mount /dev/mapper/luks-${LV_UUID} ${MNT}
 done
 
 mkdir -m 0 -p /mnt/boot
@@ -38,6 +39,7 @@ mount ${SYS_DISK}-part1 /mnt/boot
 
 KEYSTORE=/mnt/root/.keystore
 cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
+mkdir -p -m 0 ${KEYSTORE} 
 mount /dev/mapper/keystore ${KEYSTORE}
 
 if [ ! -e /mnt/etc/os-release ] ; then
@@ -63,7 +65,7 @@ chown -R portage:portage /mnt/var/db/repos/dcg2
 
 tar -C /var/cache -cf - binpkgs distfiles | tar -C /mnt/var/cache -xf -
 
-TERM=xterm SYS_DISK=${SYS_DISK} SYS_SN=${SYS_SN} UUID=${UUID} chroot /mnt <<"EOC"
+TERM=xterm SYS_DISK=${SYS_DISK} SYS_SN=${SYS_SN} chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
 set -euo pipefail
 
@@ -140,22 +142,27 @@ sync-type = git
 sync-uri = https://github.com/dardok/dcg2.git
 EOF
 
+LUKS_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/root)
+ROOT_UUID=$(blkid -o value -s UUID /dev/mapper/luks-${LUKS_UUID})
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/root) rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SYS_SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
+root=UUID=${ROOT_UUID} rd.luks.uuid=luks-${LUKS_UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SYS_SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
 EOF
 
 cat > /etc/fstab <<EOF
 UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1) /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 2
-LABEL=root / xfs defaults 0 1
-LABEL=var /var xfs defaults 0 2
-LABEL=log /var/log xfs defaults 0 2
-LABEL=audit /var/log/audit xfs defaults 0 2
-LABEL=home /home xfs defaults,noatime 0 2
 EOF
+truncate -s 0 /etc/crypttab
 
-cat > /etc/crypttab <<EOF
-luks-${UUID} UUID=${UUID} none luks,tpm2-device=auto
-EOF
+PASSNO=1
+for LV in root var log audit home ; do
+	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
+	[ "${LV}" == "root" ] && MNT=/ || MNT=${MNT}/${LV}
+	[" ${LV}" == "home" ] && MNT=/home
+	[ "${LV}" == "root" ] && OPTS="" || OPTS=",nodev,noexec,nosuid"
+	echo "/dev/mapper/luks-${LV_UUID} ${MNT} xfs defaults${OPTS} 0 ${PASSNO}" >> /etc/fstab
+	echo "luks-${LV_UUID} UUID=${LV_UUID} none luks,tpm2-device=auto,x-initrd.attach" >> /etc/crypttab
+	PASSNO=2
+done
 
 cat > /etc/kernel/uki.conf <<EOF
 [UKI]

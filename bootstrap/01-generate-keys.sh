@@ -11,6 +11,7 @@ DIR=$(dirname ${0})
 
 USB_DISK=/dev/disk/by-id/${USB_ID}
 
+[[ -b ${USB_DISK}-part2 ]] || { echo "USB Partition ${USB_DISK}-part2 does not exist" ; exit 1 ; }
 [[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
