@@ -9,7 +9,9 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${USB_ID}-part3 ]] || { echo "USB Partition /dev/disk/by-id/${USB_ID}-part3 does not exist" ; exit 1 ; }
+USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -20,11 +22,11 @@ fi
 
 if [[ ! -d /mnt/root ]] ; then
 	mkdir -m 0755 -p /mnt
-	mount /dev/disk/by-id/${USB_ID}-part2 /mnt
+	mount ${USB_DISK}-part2 /mnt
 fi
 KEYSTORE=/mnt/root/.keystore
 if [[ ! -b /dev/mapper/keystore ]] ; then
-	cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
+	cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
 	mkdir -m 0 -p ${KEYSTORE}
 	mount /dev/mapper/keystore ${KEYSTORE}
 fi

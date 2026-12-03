@@ -9,9 +9,9 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${USB_ID} ]] || { echo "USB Device /dev/disk/by-id/${USB_ID} does not exist" ; exit 1 ; }
-
 USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${USB_DISK} ]] || { echo "USB Device ${USB_DISK} does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -59,16 +59,16 @@ while [[ ! -b ${USB_DISK}-part2 ]] ; do
 	echo "Waiting for ${USB_DISK}-part2"
 	sleep 1
 done
-mkfs.ext4 -F -L "bootstrap" ${USB_DISK}-part2
+mkfs.ext4 -F -L bootstrap ${USB_DISK}-part2
 
 while [[ ! -b ${USB_DISK}-part3 ]] ; do
 	echo "Waiting for ${USB_DISK}-part3"
 	sleep 1
 done
 
-cryptsetup -q luksFormat --type=luks2 ${USB_DISK}-part3 --label=keystore --perf-no_read_workqueue --perf-no_write_workqueue --integrity=hmac-sha256 <<<${P}
+cryptsetup -q luksFormat ${USB_DISK}-part3 --type=luks2 --label=keystore --perf-no_read_workqueue --perf-no_write_workqueue --integrity=hmac-sha256 <<<${P}
 cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
-mkfs.ext4 -F -L "keystore" /dev/mapper/keystore
+mkfs.ext4 -F -L keystore /dev/mapper/keystore
 udevadm trigger && udevadm settle && sleep 1
 blockdev --rereadpt ${USB_DISK} && sleep 1
 

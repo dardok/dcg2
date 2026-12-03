@@ -9,7 +9,11 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${USB_ID}-part2 ]] || { echo "USB Partition /dev/disk/by-id/${USB_ID}-part2 does not exist" ; exit 1 ; }
+USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${USB_DISK}-part1 ]] || { echo "USB Partition ${USB_DISK}-part1 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part2 ]] || { echo "USB Partition ${USB_DISK}-part2 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -20,13 +24,13 @@ fi
 
 if [[ ! -d /mnt/boot ]] ; then
 	mkdir -m 0755 -p /mnt
-	mount /dev/disk/by-id/${USB_ID}-part2 /mnt
+	mount ${USB_DISK}-part2 /mnt
 	mkdir -m 0 -p /mnt/boot
-	mount /dev/disk/by-id/${USB_ID}-part1 /mnt/boot
+	mount ${USB_DISK}-part1 /mnt/boot
 fi
 KEYSTORE=/mnt/root/.keystore
 if [[ ! -b /dev/mapper/keystore ]] ; then
-	cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
+	cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
 	mkdir -m 0 -p ${KEYSTORE}
 	mount /dev/mapper/keystore ${KEYSTORE}
 fi
@@ -35,12 +39,6 @@ if [[ ! -e /mnt/etc/os-release ]] ; then
 	LATEST_STAGE3=${AUTOBUILDS}/$(curl -fsSLo - ${AUTOBUILDS}/latest-stage3-amd64-hardened-selinux-systemd.txt | awk '/stage3/ { print $1 }')
 	curl -fsSLo - ${LATEST_STAGE3} | tar -C /mnt -Jxf -
 fi
-
-# LATEST_QCOW2=${AUTOBUILDS}/$(curl -fsSLo - ${AUTOBUILDS}/latest-qcow2.txt | awk '/console/ { print $1 }')
-# QCOW2=${LATEST_QCOW2##*/}
-# curl -fsSLo /tmp/${QCOW2} ${LATEST_QCOW2}
-# guestmount -a /tmp/${QCOW2} -m /dev/sda2 -o nonempty --ro /mnt/usb/mnt
-# guestmount -a /tmp/${QCOW2} -m /dev/sda1 -o nonempty --ro /mnt/usb/mnt/boot
 
 cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
@@ -159,6 +157,8 @@ eselect news read --quiet ; eselect news purge
 eselect editor set vim
 etc-update --automode -5
 eix-update
+eclean-pkg -d
+eclean-dist
 
 mkdir -p /etc/systemd/system/{,serial-}getty@.service.d
 
