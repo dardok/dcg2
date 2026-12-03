@@ -64,7 +64,6 @@ lvcreate -y -L 64G vg.${SYS_SN} -n log
 lvcreate -y -L 32G vg.${SYS_SN} -n audit
 lvcreate -y -l 100%FREE vg.${SYS_SN} -n home
 
-MNT=/mnt
 for LV in root var log audit home ; do
 	INTEGRITY=""
 	[ "${LV}" != "home" ] && INTEGRITY="--integrity=hmac-sha256"
@@ -72,11 +71,12 @@ for LV in root var log audit home ; do
 	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
 	PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto /dev/vg.${SYS_SN}/${LV}
 	cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
-	mkfs.xfs -L ${LV} -f /dev/vg.${SYS_SN}/${LV}
+	mkfs.xfs -L ${LV} -f /dev/mapper/luks-${LV_UUID}
+
+	[ ${LV} == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
 	[ ${LV} == "home" ] && MNT=/mnt/home
 	mkdir -p -m 0 ${MNT}
-	mount /dev/vg.${SYS_SN}/${LV} ${MNT}
-	MNT=${MNT}/${LV}
+	mount /dev/mapper/luks-${LV_UUID} ${MNT}
 done
 
 udevadm trigger && udevadm settle && sleep 1

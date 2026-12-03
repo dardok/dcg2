@@ -129,12 +129,6 @@ priority = 1
 sync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64
 EOF
 
-mkdir -p /etc/portage/package.use
-cat > /etc/portage/package.use/targets <<EOF
-*/* PYTHON_TARGETS: -* python3_14
-*/* PYTHON_SINGLE_TARGET: -* python3_14
-EOF
-
 cat > /etc/kernel/cmdline <<EOF
 root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=0 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
 EOF
@@ -159,6 +153,8 @@ etc-update --automode -5
 eix-update
 eclean-pkg -d
 eclean-dist
+
+ln -sfn /usr/bin/liquidprompt /etc/profile.d/liquidprompt.sh
 
 git config --global --add safe.directory /var/db/repos/dcg2
 rm -fr /var/db/repos/dcg2
@@ -185,32 +181,13 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin root --noreset --noclear --keep-baud 115200,57600,38400,9600 - ${TERM}
 EOF
 
-systemctl enable systemd-networkd
-
-cat > /etc/systemd/timesyncd.conf <<EOF
-[Time]
-NTP=192.168.180.1
-EOF
-systemctl enable systemd-timesyncd
-
-cat > /etc/systemd/resolved.conf <<EOF
-[Resolve]
-DNS=192.168.180.1
-Domains=largedata.net
-DNSSEC=no
-DNSOverTLS=no
-LLMNR=no
-EOF
-systemctl enable systemd-resolved
+systemctl enable systemd-{networkd,timesyncd,resolved}
 
 systemctl enable sshd.socket
 ssh-keygen -A
 mkdir -p -m 0750 /root/.ssh && cat > /root/.ssh/authorized_keys <<EOF                                                                                                                                                            
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
 EOF
-
-semanage login -a -s root root
-sed -i -e 's/^root.*/root ALL=(ALL:ALL) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: ALL/g' /etc/sudoers
 
 setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 
@@ -221,16 +198,22 @@ rm -fr /etc/resolv.conf
 EOC
 
 printf "${HOST}\n" > /mnt/etc/hostname
-cat > /mnt/etc/systemd/network/mgmt.network <<EOF
+cat > /mnt/etc/systemd/network/cmf.network <<EOF
 [Match]
 MACAddress=${MACADDRESS}
 
 [Network]
 Address=${IPADDRESS}
 Gateway=${GATEWAY}
+EOF
 
-[Link]
-MTUBytes=9000
+cat > /mnt/etc/systemd/timesyncd.conf <<EOF
+[Time]
+NTP=${NTP}
+EOF
+cat > /mnt/etc/systemd/resolved.conf <<EOF
+[Resolve]
+DNS=${DNS}
 EOF
 
 [[ -e ${DIR}/.vars.sh ]] && cp ${DIR}/.vars.sh /mnt/root/vars.sh && ln -sfn /mnt/var/db/repos/dcg2/bootstrap/.vars.sh /root/vars.sh

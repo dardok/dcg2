@@ -9,10 +9,11 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${DISK_ID}-part2 ]] || { echo "Disk Partition /dev/disk/by-id/${DISK_ID}-part2 does not exist" ; exit 1 ; }
-[[ -b /dev/disk/by-id/${USB_ID}-part3 ]] || { echo "USB Partition /dev/disk/by-id/${USB_ID}-part3 does not exist" ; exit 1 ; }
-
 SYS_DISK=/dev/disk/by-id/${DISK_ID}
+USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${SYS_DISK}-part2 ]] || { echo "Disk Partition ${SYS_DISK}-part2 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -21,23 +22,22 @@ else
 fi
 [[ "${#P}" -ge 1 ]] || { echo "Passphrase empty" ; exit 1 ; }
 
-SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
-UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
-cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
-udevadm trigger && udevadm settle
-vgchange -ay
+SYS_PART_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
+SYS_SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 
-mount /dev/vg.${SN}/root /mnt
-mount /dev/vg.${SN}/var /mnt/var
-mount /dev/vg.${SN}/log /mnt/var/log
-mount /dev/vg.${SN}/audit /mnt/var/log/audit
-mount /dev/vg.${SN}/home /mnt/home
+MNT=/mnt
+for LV in root var log audit home ; do
+	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
+	cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
+	[ ${LV} == "home" ] && MNT=/mnt/home
+	mount /dev/vg.${SYS_SN}/${LV} ${MNT}
+done
+
 mkdir -m 0 -p /mnt/boot
 mount ${SYS_DISK}-part1 /mnt/boot
 
 KEYSTORE=/mnt/root/.keystore
-cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
-mkdir -m 0 -p ${KEYSTORE}
+cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
 mount /dev/mapper/keystore ${KEYSTORE}
 
 if [ ! -e /mnt/etc/os-release ] ; then
@@ -63,7 +63,7 @@ chown -R portage:portage /mnt/var/db/repos/dcg2
 
 tar -C /var/cache -cf - binpkgs distfiles | tar -C /mnt/var/cache -xf -
 
-TERM=xterm SYS_DISK=${SYS_DISK} SN=${SN} UUID=${UUID} chroot /mnt <<"EOC"
+TERM=xterm SYS_DISK=${SYS_DISK} SYS_SN=${SYS_SN} UUID=${UUID} chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
 set -euo pipefail
 
@@ -135,35 +135,26 @@ cat > /etc/portage/repos.conf/dcg2.conf <<-EOF
 [dcg2]
 location = /var/db/repos/dcg2
 masters = gentoo
+priority = 100
 sync-type = git
 sync-uri = https://github.com/dardok/dcg2.git
-priority = 100
 EOF
-
-mkdir -p /etc/portage/package.use
-cat > /etc/portage/package.use/targets <<EOF
-*/* PYTHON_TARGETS: -* python3_14
-*/* PYTHON_SINGLE_TARGET: -* python3_14
-EOF
-
-BOOT_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1)
-ROOT_UUID=$(blkid -o value -s UUID /dev/disk/by-label/root)
 
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=${ROOT_UUID} rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
+root=UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/root) rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SYS_SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
+EOF
+
+cat > /etc/fstab <<EOF
+UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1) /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 2
+LABEL=root / xfs defaults 0 1
+LABEL=var /var xfs defaults 0 2
+LABEL=log /var/log xfs defaults 0 2
+LABEL=audit /var/log/audit xfs defaults 0 2
+LABEL=home /home xfs defaults,noatime 0 2
 EOF
 
 cat > /etc/crypttab <<EOF
 luks-${UUID} UUID=${UUID} none luks,tpm2-device=auto
-EOF
-
-cat > /etc/fstab <<EOF
-UUID=${BOOT_UUID} /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 2
-LABEL=root / xfs defaults,x-systemd.device-timeout=0 0 1
-LABEL=var /var xfs defaults,x-systemd.device-timeout=0 0 2
-LABEL=log /var/log xfs defaults,x-systemd.device-timeout=0 0 2
-LABEL=audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 2
-LABEL=home /home btrfs defaults,x-systemd.device-timeout=0 0 2
 EOF
 
 cat > /etc/kernel/uki.conf <<EOF
@@ -177,18 +168,11 @@ USE="-openldap" emerge -jvbkUDut --keep-going @world && emerge -jvbkUDut --keep-
 CLEAN_DELAY=0 emerge -c
 eselect news read --quiet ; eselect news purge
 eselect editor set vim
+etc-update --automode -5
 eix-update
+eclean-pkg -d
+eclean-dist
 
-cat > /etc/portage/make.profile/packages <<EOF
-*sys-kernel/gentoo-sources
-EOF
-cat > /etc/portage/make.profile/package.use <<EOF
-sys-kernel/gentoo-sources experimental symlink
-sys-kernel/installkernel efistub
-EOF
-cat > /etc/portage/make.profile/package.mask <<EOF
->=sys-kernel/gentoo-sources-10
-EOF
 systemctl enable kernel-bootcfg-boot-successful
 emerge -jv1 sys-kernel/gentoo-sources
 KVER=$(qlist -ICv -F '%{PVR}' sys-kernel/gentoo-sources)
@@ -204,9 +188,9 @@ cat > /etc/systemd/system/systemd-tpm2-setup.service.d/env.conf <<EOF
 Environment=SYSTEMD_RELAX_XBOOTLDR_CHECKS=1
 EOF
 
-setsebool -P systemd_tmpfiles_manage_all on
-setsebool -P global_ssp on
-setsebool -P allow_polyinstantiation on
+# setsebool -P systemd_tmpfiles_manage_all on
+# setsebool -P global_ssp on
+# setsebool -P allow_polyinstantiation on
 # setsebool -P user_tcp_server on
 # setsebool -P user_udp_server on
 
@@ -223,7 +207,7 @@ auth      [success=3 default=ignore] pam_krb5.so ignore_root try_first_pass
 auth      [success=3 default=ignore] pam_unix.so nullok try_first_pass
 auth      [default=3]   pam_succeed_if.so uid >= 1000 quiet_success
 auth      [success=1 default=2] pam_sss.so use_first_pass
-auth      optional      pam_afs_session.so ignore_root nopag
+#auth      optional      pam_afs_session.so ignore_root nopag
 auth      sufficient    pam_group.so
 auth      [default=die] pam_faillock.so authfail
 auth      required      pam_deny.so
@@ -251,7 +235,7 @@ session   required      pam_env.so
 session   optional      pam_krb5.so ignore_root
 session   required      pam_unix.so
 session   optional      pam_sss.so
-session   optional      pam_afs_session.so ignore_root nopag
+#session   optional      pam_afs_session.so ignore_root nopag
 EOF
 
 cat > /etc/audit/rules.d/10-base-config.rules  <<EOF
@@ -327,21 +311,9 @@ systemctl enable smartd
 
 systemctl enable systemd-networkd
 
-cat > /etc/systemd/timesyncd.conf <<EOF
-[Time]
-NTP=192.168.180.1
-EOF
 systemctl enable systemd-timesyncd
 
-cat > /etc/systemd/resolved.conf <<EOF
-[Resolve]
-DNS=192.168.180.1
-DNS=192.168.181.13
-Domains=largedata.net
-DNSSEC=no
-DNSOverTLS=no
-LLMNR=no
-EOF
+
 systemctl enable systemd-resolved
 
 systemctl enable sshd.socket
@@ -383,6 +355,15 @@ Gateway=${GATEWAY}
 
 [Link]
 MTUBytes=9000
+EOF
+
+cat > /mnt/etc/systemd/timesyncd.conf <<EOF
+[Time]
+NTP=${NTP}
+EOF
+cat > /mnt/etc/systemd/resolved.conf <<EOF
+[Resolve]
+DNS=${DNS}
 EOF
 
 sleep 1
