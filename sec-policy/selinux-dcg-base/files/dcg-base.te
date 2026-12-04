@@ -95,6 +95,7 @@ fs_read_nfs_symlinks(sshd_t)
 fs_search_nfs(sshd_t)
 init_search_keys(sshd_t)
 ssh_manage_home_files(sshd_t)
+userdom_list_user_home_dirs(sshd_t)
 
 #============= syslogd_t ==============
 allow syslogd_t cgroup_t:file { getattr open read write };
