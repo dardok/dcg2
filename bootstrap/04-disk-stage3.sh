@@ -157,12 +157,11 @@ truncate -s 0 /etc/crypttab
 PASSNO=1
 for LV in root var log audit home ; do
 	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
-	[ "${LV}" == "root" ] && MNT=/
-	[ "${LV}" == "var" ] && MNT=/var
-	[ "${LV}" == "log" ] && MNT=/var/log
-	[ "${LV}" == "audit" ] && MNT=/var/log/audit
-	[ "${LV}" == "home" ] && MNT=/home
-	[ "${LV}" == "root" ] && OPTS="" || OPTS=",nodev,noexec,nosuid"
+	[ "${LV}" == "root" ] && MNT=/ && OPTS=""
+	[ "${LV}" == "var" ] && MNT=/var && OPTS=""
+	[ "${LV}" == "log" ] && MNT=/var/log && OPTS=",nodev,noexec,nosuid"
+	[ "${LV}" == "audit" ] && MNT=/var/log/audit && OPTS=",nodev,noexec,nosuid"
+	[ "${LV}" == "home" ] && MNT=/home && OPTS=",nodev,nosuid"
 	echo "/dev/mapper/luks-${LV_UUID} ${MNT} xfs defaults${OPTS} 0 ${PASSNO}" >> /etc/fstab
 	echo "luks-${LV_UUID} UUID=${LV_UUID} none luks,tpm2-device=auto,x-initrd.attach" >> /etc/crypttab
 	PASSNO=2
@@ -194,6 +193,7 @@ make -C /usr/src/linux O=/usr/src/linux-obj -j24 modules bzImage
 make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
 
 ln -sfn /usr/bin/liquidprompt /etc/profile.d/liquidprompt.sh
+mkdir /etc/sudoers.d/
 
 cp /usr/share/pam/security/faillock.conf /etc/security/faillock.conf
 semanage fcontext -a -t etc_t /etc/security/faillock.conf
@@ -327,12 +327,12 @@ gpgconf --homedir /root/.keystore/gpg --kill all
 
 rm -fr /etc/resolv.conf
 
+EOC
+
 # !!!!!!!!!!!!!!!!!!!!!!!
 # !! SET ROOT PASSWORD !!
 # !!!!!!!!!!!!!!!!!!!!!!!
-# echo -n "root:password" | chpasswd
-EOC
-
+# echo -n "root:password" | chroot /mnt chpasswd
 rm /mnt/root/.bash_history
 
 printf "${HOST}\n" > /mnt/etc/hostname
