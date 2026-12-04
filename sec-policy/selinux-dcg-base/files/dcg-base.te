@@ -9,6 +9,12 @@ require {
 	type local_login_t;
 	type lvm_t;
 	type ntpd_t;
+	type portage_conf_t;
+	type portage_fetch_t;
+	type portage_gpg_t;
+	type portage_sandbox_t;
+	type portage_t;
+	type portage_tmp_t;
 	type security_t;
 	type sshd_t;
 	type syslogd_t;
@@ -45,6 +51,41 @@ allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
 
 #============= ntpd_t ==============
 allow ntpd_t cgroup_t:file { getattr open read write };
+
+#============= portage_fetch_t ==============
+init_search_units(portage_fetch_t)
+rpc_manage_nfs_rw_content(portage_fetch_t)
+allow portage_fetch_t portage_gpg_t:dir setattr;
+allow portage_fetch_t portage_gpg_t:sock_file { create getattr setattr write };
+allow portage_fetch_t user_runtime_root_t:dir { search watch };
+allow portage_fetch_t user_runtime_t:dir { add_name create getattr read search watch write };
+allow portage_fetch_t user_runtime_t:sock_file { create getattr setattr write };
+allow portage_fetch_t var_lock_t:file read;
+
+#============= portage_sandbox_t ==============
+allow portage_sandbox_t self:io_uring allowed;
+
+#============= portage_t ==============
+allow portage_t portage_conf_t:dir watch;
+allow portage_t portage_tmp_t:chr_file { create getattr unlink };
+allow portage_t portage_tmp_t:dir watch;
+allow portage_t gpg_runtime_t:dir watch;
+dontaudit portage_t self:capability sys_rawio;
+corenet_tcp_bind_generic_node(portage_t)
+corenet_udp_bind_generic_node(portage_t)
+dev_rw_lvm_control(portage_t)
+files_mmap_read_kernel_modules(portage_t)
+fs_getattr_dos_fs(portage_t)
+fs_getattr_nfs(portage_t)
+fs_getattr_nsfs_files(portage_t)
+init_search_keys(portage_t)
+kernel_get_sysvipc_info(portage_t)
+kernel_getattr_proc(portage_t)
+kernel_list_unlabeled(portage_t)
+kernel_read_unlabeled_files(portage_t)
+modutils_read_module_deps(portage_t)
+storage_raw_read_fixed_disk(portage_t)
+userdom_watch_user_runtime_dirs(portage_t)
 
 #============= security_t ==============
 systemd_tmpfilesd_managed(security_t)
