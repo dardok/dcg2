@@ -1,4 +1,4 @@
-policy_module(dcg-core, 1.0)
+policy_module(dcg-base, 1.0)
 
 require {
 	type lvm_t;
@@ -30,7 +30,7 @@ allow entropyd_t tmpfs_t:file { create getattr link map open read unlink write }
 fs_manage_tmpfs_dirs(entropyd_t)
 
 #============= fsadm_t ==============
-udev_read_pid_files(fsadm_t)
+udev_read_runtime_files(fsadm_t)
 
 #============= getty_t ==============
 fs_list_tmpfs(getty_t)
@@ -77,8 +77,8 @@ storage_raw_read_fixed_disk(systemd_pcrphase_t)
 systemd_list_userdb_runtime_dirs(systemd_pcrphase_t)
 systemd_stream_connect_homed(systemd_pcrphase_t)
 systemd_stream_connect_userdb(systemd_pcrphase_t)
-udev_read_pid_files(systemd_pcrphase_t)
-udev_search_pids(systemd_pcrphase_t)
+udev_read_runtime_files(systemd_pcrphase_t)
+udev_search_runtime(systemd_pcrphase_t)
 
 #============= systemd_resolved_t ==============
 allow systemd_resolved_t cgroup_t:file { getattr open read write };
