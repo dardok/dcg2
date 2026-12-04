@@ -1,27 +1,28 @@
 policy_module(dcg-base, 1.0)
 
 require {
-	type lvm_t;
-	type tmpfs_t;
-	type ntpd_t;
-	type systemd_pcrphase_t;
-	type systemd_userdbd_t;
-	type getty_t;
-	type fsadm_t;
-	type systemd_resolved_t;
-	type syslogd_t;
 	type cgroup_t;
 	type entropyd_t;
-	type systemd_modules_load_t;
-	type security_t;
-	type systemd_tmpfiles_t;
+	type fsadm_t;
+	type getty_t;
 	type initrc_t;
-	type systemd_nsresourced_t;
 	type local_login_t;
+	type lvm_t;
+	type ntpd_t;
+	type security_t;
+	type sshd_t;
+	type syslogd_t;
 	type systemd_generator_t;
+	type systemd_modules_load_t;
+	type systemd_nsresourced_t;
+	type systemd_pcrphase_t;
+	type systemd_resolved_t;
+	type systemd_tmpfiles_t;
+	type systemd_userdbd_t;
+	type tmpfs_t;
 	class capability { dac_read_search sys_rawio };
-	class file { create getattr ioctl link map open read unlink write };
 	class capability2 perfmon;
+	class file { create getattr ioctl link map open read unlink write };
 	class sem { associate read unix_read unix_write write };
 }
 
@@ -47,6 +48,16 @@ allow ntpd_t cgroup_t:file { getattr open read write };
 
 #============= security_t ==============
 systemd_tmpfilesd_managed(security_t)
+
+#============= sshd_t ==============
+allow sshd_t ssh_home_t:sock_file { create unlink };
+allow sshd_t systemd_logind_t:unix_stream_socket connectto;
+files_search_default(sshd_t)
+fs_read_nfs_symlinks(sshd_t)
+fs_search_nfs(sshd_t)
+init_search_keys(sshd_t)
+ssh_manage_home_files(sshd_t)
+unconfined_shell_domtrans(sshd_t)
 
 #============= syslogd_t ==============
 allow syslogd_t cgroup_t:file { getattr open read write };
