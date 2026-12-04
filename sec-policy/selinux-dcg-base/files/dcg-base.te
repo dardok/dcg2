@@ -5,6 +5,7 @@ require {
 	type entropyd_t;
 	type fsadm_t;
 	type getty_t;
+	type gpg_runtime_t;
 	type initrc_t;
 	type local_login_t;
 	type lvm_t;
@@ -26,6 +27,9 @@ require {
 	type systemd_tmpfiles_t;
 	type systemd_userdbd_t;
 	type tmpfs_t;
+	type user_runtime_root_t;
+	type user_runtime_t;
+	type var_lock_t;
 	class capability { dac_read_search sys_rawio };
 	class capability2 perfmon;
 	class file { create getattr ioctl link map open read unlink write };
