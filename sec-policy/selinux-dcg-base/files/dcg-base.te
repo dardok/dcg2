@@ -75,6 +75,7 @@ allow portage_t portage_gpg_t:dir { setattr watch };
 allow portage_t portage_tmp_t:chr_file { create getattr unlink };
 allow portage_t portage_tmp_t:dir watch;
 allow portage_t gpg_runtime_t:dir watch;
+allow portage_t portage_fetch_t:unix_stream_socket connectto;
 corenet_tcp_bind_generic_node(portage_t)
 corenet_udp_bind_generic_node(portage_t)
 fs_getattr_dos_fs(portage_t)
