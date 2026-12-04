@@ -59,11 +59,11 @@ allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
 allow ntpd_t cgroup_t:file { getattr open read write };
 
 #============= portage_fetch_t ==============
-allow portage_fetch_t portage_gpg_t:dir { setattr watch };
+allow portage_fetch_t portage_t:unix_stream_socket connectto;
 allow portage_fetch_t portage_gpg_t:sock_file { create getattr setattr write };
 allow portage_fetch_t user_runtime_root_t:dir { search watch };
-allow portage_fetch_t user_runtime_t:dir { add_name create getattr read search watch write };
-allow portage_fetch_t user_runtime_t:sock_file { create getattr setattr write };
+allow portage_fetch_t user_runtime_t:dir { add_name create getattr read search setattr watch write };
+allow portage_fetch_t user_runtime_t:sock_file { create getattr setattr write unlink };
 allow portage_fetch_t var_lock_t:file read;
 init_search_units(portage_fetch_t)
 rpc_manage_nfs_rw_content(portage_fetch_t)
