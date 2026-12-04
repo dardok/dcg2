@@ -17,13 +17,13 @@ require {
 	type portage_t;
 	type portage_tmp_t;
 	type security_t;
-	type sshd_t;
 	type ssh_home_t;
+	type sshd_t;
 	type syslogd_t;
 	type systemd_generator_t;
+	type systemd_logind_t;
 	type systemd_modules_load_t;
 	type systemd_nsresourced_t;
-	type systemd_logind_t;
 	type systemd_pcrphase_t;
 	type systemd_resolved_t;
 	type systemd_tmpfiles_t;
@@ -32,14 +32,13 @@ require {
 	type user_runtime_root_t;
 	type user_runtime_t;
 	type var_lock_t;
-	class capability { dac_read_search sys_rawio };
+	class capability { sys_rawio };
 	class capability2 perfmon;
 	class file { create getattr ioctl link map open read unlink write };
 	class sem { associate read unix_read unix_write write };
 }
 
 #============= entropyd_t ==============
-allow entropyd_t tmpfs_t:file { create getattr link map open read unlink write };
 fs_manage_tmpfs_dirs(entropyd_t)
 
 #============= fsadm_t ==============
@@ -69,30 +68,21 @@ init_search_units(portage_fetch_t)
 rpc_manage_nfs_rw_content(portage_fetch_t)
 userdom_rw_user_runtime_dirs(portage_fetch_t)
 
-#============= portage_sandbox_t ==============
-allow portage_sandbox_t self:io_uring allowed;
-
 #============= portage_t ==============
 allow portage_t portage_conf_t:dir watch;
 allow portage_t portage_gpg_t:dir { setattr watch };
 allow portage_t portage_tmp_t:chr_file { create getattr unlink };
 allow portage_t portage_tmp_t:dir watch;
 allow portage_t gpg_runtime_t:dir watch;
-dontaudit portage_t self:capability sys_rawio;
 corenet_tcp_bind_generic_node(portage_t)
 corenet_udp_bind_generic_node(portage_t)
-dev_rw_lvm_control(portage_t)
-files_mmap_read_kernel_modules(portage_t)
 fs_getattr_dos_fs(portage_t)
 fs_getattr_nfs(portage_t)
 fs_getattr_nsfs_files(portage_t)
 init_search_keys(portage_t)
 kernel_get_sysvipc_info(portage_t)
 kernel_getattr_proc(portage_t)
-kernel_list_unlabeled(portage_t)
-kernel_read_unlabeled_files(portage_t)
 modutils_read_module_deps(portage_t)
-storage_raw_read_fixed_disk(portage_t)
 userdom_watch_user_runtime_dirs(portage_t)
 
 #============= security_t ==============
@@ -101,14 +91,10 @@ systemd_tmpfilesd_managed(security_t)
 #============= sshd_t ==============
 allow sshd_t ssh_home_t:sock_file { create unlink };
 allow sshd_t systemd_logind_t:unix_stream_socket connectto;
-files_list_default(sshd_t)
-files_read_default_files(sshd_t)
-files_search_default(sshd_t)
 fs_read_nfs_symlinks(sshd_t)
 fs_search_nfs(sshd_t)
 init_search_keys(sshd_t)
 ssh_manage_home_files(sshd_t)
-unconfined_shell_domtrans(sshd_t)
 
 #============= syslogd_t ==============
 allow syslogd_t cgroup_t:file { getattr open read write };
@@ -117,7 +103,6 @@ init_read_generic_units_symlinks(syslogd_t)
 init_search_units(syslogd_t)
 
 #============= systemd_generator_t ==============
-allow systemd_generator_t self:capability dac_read_search;
 fs_list_tmpfs(systemd_generator_t)
 
 #============= systemd_modules_load_t ==============
@@ -137,9 +122,6 @@ fs_getattr_nsfs_files(systemd_pcrphase_t)
 fs_read_dos_files(systemd_pcrphase_t)
 fs_search_dos(systemd_pcrphase_t)
 storage_raw_read_fixed_disk(systemd_pcrphase_t)
-systemd_list_userdb_runtime_dirs(systemd_pcrphase_t)
-systemd_stream_connect_homed(systemd_pcrphase_t)
-systemd_stream_connect_userdb(systemd_pcrphase_t)
 udev_read_runtime_files(systemd_pcrphase_t)
 udev_search_runtime(systemd_pcrphase_t)
 
@@ -147,11 +129,13 @@ udev_search_runtime(systemd_pcrphase_t)
 allow systemd_resolved_t cgroup_t:file { getattr open read write };
 
 #============= systemd_tmpfiles_t ==============
+apache_list_cache(systemd_tmpfiles_t)
 corecmd_search_bin(systemd_tmpfiles_t)
-files_search_default(systemd_tmpfiles_t)
 fs_manage_tmpfs_dirs(systemd_tmpfiles_t)
 fs_manage_tmpfs_symlinks(systemd_tmpfiles_t)
 logging_manage_runtime_sockets(systemd_tmpfiles_t)
+portage_read_cache(systemd_tmpfiles_t)
+samba_read_log(systemd_tmpfiles_t)
 
 #============= systemd_userdbd_t ==============
 allow systemd_userdbd_t cgroup_t:file { getattr open read write };
