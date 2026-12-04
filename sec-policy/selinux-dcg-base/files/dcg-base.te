@@ -18,10 +18,12 @@ require {
 	type portage_tmp_t;
 	type security_t;
 	type sshd_t;
+	type ssh_home_t;
 	type syslogd_t;
 	type systemd_generator_t;
 	type systemd_modules_load_t;
 	type systemd_nsresourced_t;
+	type systemd_logind_t;
 	type systemd_pcrphase_t;
 	type systemd_resolved_t;
 	type systemd_tmpfiles_t;
