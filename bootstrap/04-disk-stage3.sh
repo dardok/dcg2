@@ -47,7 +47,7 @@ if [ ! -e /mnt/etc/os-release ] ; then
 	curl -fsSLo - ${LATEST_STAGE3} | tar -C /mnt -Jxf -
 fi
 
-cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
+rm -f /mnt/etc/resolv.conf ; cp /run/systemd/resolve/resolv.conf /mnt/etc/resolv.conf
 
 mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
@@ -64,6 +64,7 @@ git -C /mnt/var/db/repos clone https://github.com/dardok/dcg2.git
 chown -R portage:portage /mnt/var/db/repos/dcg2
 
 tar -C /var/cache -cf - binpkgs distfiles | tar -C /mnt/var/cache -xf -
+cp /root/{.bashrc,.inputrc} /mnt/root
 
 TERM=xterm SYS_DISK=${SYS_DISK} SYS_SN=${SYS_SN} chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
@@ -156,8 +157,11 @@ truncate -s 0 /etc/crypttab
 PASSNO=1
 for LV in root var log audit home ; do
 	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
-	[ "${LV}" == "root" ] && MNT=/ || MNT=${MNT}/${LV}
-	[" ${LV}" == "home" ] && MNT=/home
+	[ "${LV}" == "root" ] && MNT=/
+	[ "${LV}" == "var" ] && MNT=/var
+	[ "${LV}" == "log" ] && MNT=/var/log
+	[ "${LV}" == "audit" ] && MNT=/var/log/audit
+	[ "${LV}" == "home" ] && MNT=/home
 	[ "${LV}" == "root" ] && OPTS="" || OPTS=",nodev,noexec,nosuid"
 	echo "/dev/mapper/luks-${LV_UUID} ${MNT} xfs defaults${OPTS} 0 ${PASSNO}" >> /etc/fstab
 	echo "luks-${LV_UUID} UUID=${LV_UUID} none luks,tpm2-device=auto,x-initrd.attach" >> /etc/crypttab
@@ -189,17 +193,7 @@ ln -sfn linux-${KVER}-gentoo-obj /usr/src/linux-obj
 make -C /usr/src/linux O=/usr/src/linux-obj -j24 modules bzImage
 make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
 
-mkdir -p /etc/systemd/system/systemd-tpm2-setup.service.d
-cat > /etc/systemd/system/systemd-tpm2-setup.service.d/env.conf <<EOF
-[Service]
-Environment=SYSTEMD_RELAX_XBOOTLDR_CHECKS=1
-EOF
-
-# setsebool -P systemd_tmpfiles_manage_all on
-# setsebool -P global_ssp on
-# setsebool -P allow_polyinstantiation on
-# setsebool -P user_tcp_server on
-# setsebool -P user_udp_server on
+ln -sfn /usr/bin/liquidprompt /etc/profile.d/liquidprompt.sh
 
 cp /usr/share/pam/security/faillock.conf /etc/security/faillock.conf
 semanage fcontext -a -t etc_t /etc/security/faillock.conf
@@ -315,13 +309,9 @@ cat > /etc/smartd.conf <<EOF
 DEVICESCAN -a -o on -S on -s (S/../.././02|L/../../6/03) -H -m root
 EOF
 systemctl enable smartd
+systemctl enable haveged
 
-systemctl enable systemd-networkd
-
-systemctl enable systemd-timesyncd
-
-
-systemctl enable systemd-resolved
+systemctl enable systemd-{networkd,timesyncd,resolved}
 
 systemctl enable sshd.socket
 ssh-keygen -A
@@ -329,39 +319,30 @@ mkdir -p -m 0750 /root/.ssh && cat > /root/.ssh/authorized_keys <<EOF
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
 EOF
 
-useradd -G wheel toor
-semanage login -a -s staff_u toor
-printf "toor:$(openssl rand -base64 16)" | chpasswd
-mkdir -m 0750 /home/toor/.ssh && cat > /home/toor/.ssh/authorized_keys <<EOF                                                                                                                                                            
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
-EOF
-chown -R toor:toor /home/toor/.ssh
-
-systemctl enable haveged
-
-semanage login -a -s root root
-sed -i -e 's/^root.*/root ALL=(ALL:ALL) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: ALL/g' /etc/sudoers
-
 sepolgen-ifgen
-setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
+setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /{bin,etc,home,lib,lib64,media,mnt,opt,root,sbin,tmp,usr,var}
 
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
 
 rm -fr /etc/resolv.conf
+
+# !!!!!!!!!!!!!!!!!!!!!!!
+# !! SET ROOT PASSWORD !!
+# !!!!!!!!!!!!!!!!!!!!!!!
+# echo -n "root:password" | chpasswd
 EOC
 
+rm /mnt/root/.bash_history
+
 printf "${HOST}\n" > /mnt/etc/hostname
-cat > /mnt/etc/systemd/network/mgmt.network <<EOF
+cat > /mnt/etc/systemd/network/cmf.network <<EOF
 [Match]
 MACAddress=${MACADDRESS}
 
 [Network]
 Address=${IPADDRESS}
 Gateway=${GATEWAY}
-
-[Link]
-MTUBytes=9000
 EOF
 
 cat > /mnt/etc/systemd/timesyncd.conf <<EOF
@@ -373,9 +354,9 @@ cat > /mnt/etc/systemd/resolved.conf <<EOF
 DNS=${DNS}
 EOF
 
-sleep 1
+udevadm trigger && udevadm settle && sleep 1
 
 umount -R /mnt
-cryptsetup close keystore
+dmsetup remove_all -f
 
-# efibootmgr -v -c -b 0 -d /dev/sda -L Gentoo -l \\EFI\\Linux\\gentoo-6.18.35-gentoo-dist-bin.efi
+# efibootmgr -v -c -b 0 -d /dev/sda -L Gentoo -l \\EFI\\Linux\\gentoo-6.18.35-gentoo.efi

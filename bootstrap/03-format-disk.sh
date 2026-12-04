@@ -53,7 +53,6 @@ while [[ ! -b ${SYS_DISK}-part2 ]] ; do
 done
 sleep 1
 
-SYS_PART_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
 SYS_SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 
 pvcreate -ff -y ${SYS_DISK}-part2
