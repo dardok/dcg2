@@ -107,6 +107,7 @@ userdom_list_user_home_dirs(sshd_t)
 allow sssd_t self:process { getcap setcap setpgid };
 can_exec(sssd_t, sssd_exec_t)
 allow sssd_t sssd_var_lib_t:file map;
+allow sssd_t sssd_public_t:file map;
 files_watch_etc_dirs(sssd_t)
 files_watch_etc_files(sssd_t)
 kernel_getattr_proc(sssd_t)
