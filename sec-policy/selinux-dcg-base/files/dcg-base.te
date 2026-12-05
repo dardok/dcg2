@@ -19,6 +19,10 @@ require {
 	type security_t;
 	type ssh_home_t;
 	type sshd_t;
+	type sssd_exec_t;
+	type sssd_public_t;
+	type sssd_t;
+	type sssd_var_lib_t;
 	type staff_t;
 	type syslogd_t;
 	type systemd_generator_t;
@@ -98,6 +102,20 @@ fs_search_nfs(sshd_t)
 init_search_keys(sshd_t)
 ssh_manage_home_files(sshd_t)
 userdom_list_user_home_dirs(sshd_t)
+
+#============= sssd_t ==============
+allow sssd_t self:process { getcap setcap setpgid };
+can_exec(sssd_t, sssd_exec_t)
+allow sssd_t sssd_var_lib_t:file map;
+files_watch_etc_dirs(sssd_t)
+files_watch_etc_files(sssd_t)
+kernel_getattr_proc(sssd_t)
+kernel_read_kernel_sysctls(sssd_t)
+sssd_read_config(sssd_t)
+systemd_list_resolved_runtime(sssd_t)
+systemd_read_logind_runtime_files(sssd_t)
+systemd_watch_resolved_runtime(sssd_t)
+systemd_watch_resolved_runtime_dirs(sssd_t)
 
 #============= staff_t ==============
 allow staff_t sshd_t:unix_stream_socket connectto;
