@@ -9,7 +9,11 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${USB_ID}-part2 ]] || { echo "USB Partition /dev/disk/by-id/${USB_ID}-part2 does not exist" ; exit 1 ; }
+USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${USB_DISK}-part1 ]] || { echo "USB Partition ${USB_DISK}-part1 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part2 ]] || { echo "USB Partition ${USB_DISK}-part2 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -20,13 +24,13 @@ fi
 
 if [[ ! -d /mnt/boot ]] ; then
 	mkdir -m 0755 -p /mnt
-	mount /dev/disk/by-id/${USB_ID}-part2 /mnt
+	mount ${USB_DISK}-part2 /mnt
 	mkdir -m 0 -p /mnt/boot
-	mount /dev/disk/by-id/${USB_ID}-part1 /mnt/boot
+	mount ${USB_DISK}-part1 /mnt/boot
 fi
 KEYSTORE=/mnt/root/.keystore
 if [[ ! -b /dev/mapper/keystore ]] ; then
-	cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
+	cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
 	mkdir -m 0 -p ${KEYSTORE}
 	mount /dev/mapper/keystore ${KEYSTORE}
 fi
@@ -36,26 +40,18 @@ if [[ ! -e /mnt/etc/os-release ]] ; then
 	curl -fsSLo - ${LATEST_STAGE3} | tar -C /mnt -Jxf -
 fi
 
-# LATEST_QCOW2=${AUTOBUILDS}/$(curl -fsSLo - ${AUTOBUILDS}/latest-qcow2.txt | awk '/console/ { print $1 }')
-# QCOW2=${LATEST_QCOW2##*/}
-# curl -fsSLo /tmp/${QCOW2} ${LATEST_QCOW2}
-# guestmount -a /tmp/${QCOW2} -m /dev/sda2 -o nonempty --ro /mnt/usb/mnt
-# guestmount -a /tmp/${QCOW2} -m /dev/sda1 -o nonempty --ro /mnt/usb/mnt/boot
-
 cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
 
 mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
+mount --rbind /run /mnt/run
 mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
+mount --make-rslave /mnt/run
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
-mount -t tmpfs tmpfs /mnt/run
-mkdir -p /mnt/run/lock
-
-exit 0
 
 TERM=xterm chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
@@ -97,7 +93,7 @@ LC_MESSAGES="C.UTF-8"
 FEATURES="buildpkg binpkg-signing getbinpkg binpkg-request-signature"
 BINPKG_FORMAT="gpkg"
 BINPKG_GPG_SIGNING_GPG_HOME="/etc/portage/gnupg"
-BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /run/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
+BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /var/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
 SECUREBOOT_SIGN_KEY="/root/.keystore/pki/secureboot/DCG_DB.key"
 SECUREBOOT_SIGN_CERT="/root/.keystore/pki/secureboot/DCG_DB.crt"
 EOF
@@ -133,14 +129,8 @@ priority = 1
 sync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64
 EOF
 
-mkdir -p /etc/portage/package.use
-cat > /etc/portage/package.use/targets <<EOF
-*/* PYTHON_TARGETS: -* python3_14
-*/* PYTHON_SINGLE_TARGET: -* python3_14
-EOF
-
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
+root=UUID=$(blkid -o value -s UUID /dev/disk/by-label/bootstrap) rootflags=rw rw console=tty0 console=ttyS1,115200n8 audit=0 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=0
 EOF
 
 cat > /etc/fstab <<EOF
@@ -161,6 +151,19 @@ eselect news read --quiet ; eselect news purge
 eselect editor set vim
 etc-update --automode -5
 eix-update
+eclean-pkg -d
+eclean-dist
+
+ln -sfn /usr/bin/liquidprompt /etc/profile.d/liquidprompt.sh
+
+git config --global --add safe.directory /var/db/repos/dcg2
+rm -fr /var/db/repos/dcg2
+git -C /var/db/repos clone https://github.com/dardok/dcg2.git
+chown -R portage:portage /var/db/repos/dcg2
+cat >> /etc/portage/repos.conf/dcg2.conf <<-EOF
+sync-type = git
+sync-uri = https://github.com/dardok/dcg2.git
+EOF
 
 mkdir -p /etc/systemd/system/{,serial-}getty@.service.d
 
@@ -178,23 +181,7 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin root --noreset --noclear --keep-baud 115200,57600,38400,9600 - ${TERM}
 EOF
 
-systemctl enable systemd-networkd
-
-cat > /etc/systemd/timesyncd.conf <<EOF
-[Time]
-NTP=192.168.180.1
-EOF
-systemctl enable systemd-timesyncd
-
-cat > /etc/systemd/resolved.conf <<EOF
-[Resolve]
-DNS=192.168.180.1
-Domains=largedata.net
-DNSSEC=no
-DNSOverTLS=no
-LLMNR=no
-EOF
-systemctl enable systemd-resolved
+systemctl enable systemd-{networkd,timesyncd,resolved}
 
 systemctl enable sshd.socket
 ssh-keygen -A
@@ -202,29 +189,34 @@ mkdir -p -m 0750 /root/.ssh && cat > /root/.ssh/authorized_keys <<EOF
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
 EOF
 
-semanage login -a -s root root
-sed -i -e 's/^root.*/root ALL=(ALL:ALL) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: ALL/g' /etc/sudoers
-
 setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
 
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
 
-rm -fr /etc/resolv.conf
+rm -fr /etc/resolv.conf ; ln -sfn /run/systemd/resolve/resolv.conf /etc/resolv.conf
 EOC
 
 printf "${HOST}\n" > /mnt/etc/hostname
-cat > /mnt/etc/systemd/network/mgmt.network <<EOF
+cat > /mnt/etc/systemd/network/cmf.network <<EOF
 [Match]
 MACAddress=${MACADDRESS}
 
 [Network]
 Address=${IPADDRESS}
 Gateway=${GATEWAY}
-
-[Link]
-MTUBytes=9000
 EOF
+
+cat > /mnt/etc/systemd/timesyncd.conf <<EOF
+[Time]
+NTP=${NTP}
+EOF
+cat > /mnt/etc/systemd/resolved.conf <<EOF
+[Resolve]
+DNS=${DNS}
+EOF
+
+[[ -e ${DIR}/.vars.sh ]] && cp ${DIR}/.vars.sh /mnt/root/vars.sh && ln -sfn /mnt/var/db/repos/dcg2/bootstrap/.vars.sh /root/vars.sh
 
 sleep 1
 

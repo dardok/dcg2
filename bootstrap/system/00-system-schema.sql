@@ -315,8 +315,8 @@ create table host_types (
 	id serial primary key,
 	name varchar(255) unique not null,
 	arch varchar(255),
-	kernel_opt varchar(255),
-	cpuflags varchar(255)
+	kernel_opt varchar(1024),
+	cpuflags varchar(1024)
 );
 
 create or replace function host_type_id(text) returns integer as $$

@@ -9,10 +9,11 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${DISK_ID}-part2 ]] || { echo "Disk Partition /dev/disk/by-id/${DISK_ID}-part2 does not exist" ; exit 1 ; }
-[[ -b /dev/disk/by-id/${USB_ID}-part3 ]] || { echo "USB Partition /dev/disk/by-id/${USB_ID}-part3 does not exist" ; exit 1 ; }
-
 SYS_DISK=/dev/disk/by-id/${DISK_ID}
+USB_DISK=/dev/disk/by-id/${USB_ID}
+
+[[ -b ${SYS_DISK}-part2 ]] || { echo "Disk Partition ${SYS_DISK}-part2 does not exist" ; exit 1 ; }
+[[ -b ${USB_DISK}-part3 ]] || { echo "USB Partition ${USB_DISK}-part3 does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -21,23 +22,24 @@ else
 fi
 [[ "${#P}" -ge 1 ]] || { echo "Passphrase empty" ; exit 1 ; }
 
-SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
-UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
-cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
-udevadm trigger && udevadm settle
+SYS_SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
+
 vgchange -ay
 
-mkdir -m 0755 -p /mnt
-mount /dev/vg.${SN}/root /mnt
-mount /dev/vg.${SN}/var /mnt/var
-mount /dev/vg.${SN}/log /mnt/var/log
-mount /dev/vg.${SN}/audit /mnt/var/log/audit
+for LV in root var log audit home ; do
+	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
+	[ -b /dev/mapper/luks-${LV_UUID} ] || cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
+	[ ${LV} == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
+	[ ${LV} == "home" ] && MNT=/mnt/home
+	mount /dev/mapper/luks-${LV_UUID} ${MNT}
+done
+
 mkdir -m 0 -p /mnt/boot
 mount ${SYS_DISK}-part1 /mnt/boot
 
 KEYSTORE=/mnt/root/.keystore
-cryptsetup open /dev/disk/by-id/${USB_ID}-part3 keystore <<<${P}
-mkdir -m 0 -p ${KEYSTORE}
+cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
+mkdir -p -m 0 ${KEYSTORE} 
 mount /dev/mapper/keystore ${KEYSTORE}
 
 if [ ! -e /mnt/etc/os-release ] ; then
@@ -45,25 +47,30 @@ if [ ! -e /mnt/etc/os-release ] ; then
 	curl -fsSLo - ${LATEST_STAGE3} | tar -C /mnt -Jxf -
 fi
 
-cat /run/systemd/resolve/resolv.conf > /mnt/etc/resolv.conf
+rm -f /mnt/etc/resolv.conf ; cp /run/systemd/resolve/resolv.conf /mnt/etc/resolv.conf
 
 mkdir -m 0 -p /mnt/{dev,proc,sys,run,tmp,var/tmp,run}
 mount -t proc proc /mnt/proc
 mount --rbind /sys /mnt/sys
 mount --rbind /dev /mnt/dev
+mount --rbind /run /mnt/run
 mount --make-rslave /mnt/sys
 mount --make-rslave /mnt/dev
+mount --make-rslave /mnt/run
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/var/tmp
-mount -t tmpfs tmpfs /mnt/run
-mkdir -p /mnt/run/lock
 
 git -C /mnt/var/db/repos clone https://github.com/dardok/dcg2.git
 chown -R portage:portage /mnt/var/db/repos/dcg2
 
-TERM=xterm SYS_DISK=${SYS_DISK} SN=${SN} UUID=${UUID} chroot /mnt <<"EOC"
+tar -C /var/cache -cf - binpkgs distfiles | tar -C /mnt/var/cache -xf -
+cp /root/{.bashrc,.inputrc} /mnt/root
+
+TERM=xterm SYS_DISK=${SYS_DISK} SYS_SN=${SYS_SN} chroot /mnt <<"EOC"
 export PROMPT_DIRTRIM=
 set -euo pipefail
+
+umount /sys/fs/selinux
 
 ln -sfn ../usr/share/zoneinfo/UTC /etc/localtime
 printf "C\nen_US\n" > /etc/locale.gen
@@ -111,7 +118,7 @@ USE="${USE} lto pgo"
 FEATURES="buildpkg binpkg-signing binpkg-request-signature"
 BINPKG_FORMAT="gpkg"
 BINPKG_GPG_SIGNING_GPG_HOME="/etc/portage/gnupg"
-BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /run/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
+BINPKG_GPG_SIGNING_BASE_COMMAND="/usr/bin/flock /var/lock/portage-binpkg-gpg.lock /usr/bin/gpg --quiet --no-permission-warning --batch --sign --armor --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass [PORTAGE_CONFIG]"
 SECUREBOOT_SIGN_KEY="/root/.keystore/pki/secureboot/DCG_DB.key"
 SECUREBOOT_SIGN_CERT="/root/.keystore/pki/secureboot/DCG_DB.crt"
 EOF
@@ -131,35 +138,34 @@ cat > /etc/portage/repos.conf/dcg2.conf <<-EOF
 [dcg2]
 location = /var/db/repos/dcg2
 masters = gentoo
+priority = 100
 sync-type = git
 sync-uri = https://github.com/dardok/dcg2.git
-priority = 100
 EOF
 
-mkdir -p /etc/portage/package.use
-cat > /etc/portage/package.use/targets <<EOF
-*/* PYTHON_TARGETS: -* python3_14
-*/* PYTHON_SINGLE_TARGET: -* python3_14
-EOF
-
-BOOT_UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1)
-ROOT_UUID=$(blkid -o value -s UUID /dev/disk/by-label/root)
-
+LUKS_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/root)
+ROOT_UUID=$(blkid -o value -s UUID /dev/mapper/luks-${LUKS_UUID})
 cat > /etc/kernel/cmdline <<EOF
-root=UUID=${ROOT_UUID} rd.luks.uuid=${UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
-EOF
-
-cat > /etc/crypttab <<EOF
-luks-${UUID} UUID=${UUID} none luks,tpm2-device=auto
+root=UUID=${ROOT_UUID} rd.luks.uuid=luks-${LUKS_UUID} rd.luks.options=tpm2-device=auto rd.lvm.lv=vg.${SYS_SN}/root rootflags=rw,relatime rw console=tty1 console=ttyS1,115200n8 crashkernel=1024M,high audit=1 audit_backlog_limit=8192 lsm=landlock,selinux enforcing=1 fips=1 kvm_amd.sev=1 kvm_amd.sev_es=1 kvm_amd.sev_snp=1
 EOF
 
 cat > /etc/fstab <<EOF
-UUID=${BOOT_UUID} /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 0
-LABEL=root / xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=var /var xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=log /var/log xfs defaults,x-systemd.device-timeout=0 0 0
-LABEL=audit /var/log/audit xfs defaults,x-systemd.device-timeout=0 0 0
+UUID=$(blkid -o value -s UUID ${SYS_DISK}-part1) /boot vfat defaults,umask=0077,shortname=winnt,nodev,nosuid 0 2
 EOF
+truncate -s 0 /etc/crypttab
+
+PASSNO=1
+for LV in root var log audit home ; do
+	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
+	[ "${LV}" == "root" ] && MNT=/ && OPTS=""
+	[ "${LV}" == "var" ] && MNT=/var && OPTS=""
+	[ "${LV}" == "log" ] && MNT=/var/log && OPTS=",nodev,noexec,nosuid"
+	[ "${LV}" == "audit" ] && MNT=/var/log/audit && OPTS=",nodev,noexec,nosuid"
+	[ "${LV}" == "home" ] && MNT=/home && OPTS=",nodev,nosuid"
+	echo "/dev/mapper/luks-${LV_UUID} ${MNT} xfs defaults${OPTS} 0 ${PASSNO}" >> /etc/fstab
+	echo "luks-${LV_UUID} UUID=${LV_UUID} none luks,tpm2-device=auto,x-initrd.attach" >> /etc/crypttab
+	PASSNO=2
+done
 
 cat > /etc/kernel/uki.conf <<EOF
 [UKI]
@@ -169,23 +175,25 @@ SecureBootCertificate=/root/.keystore/pki/secureboot/DCG_DB.crt
 EOF
 
 USE="-openldap" emerge -jvbkUDut --keep-going @world && emerge -jvbkUDut --keep-going @world || exit 1
-emerge -jvbk1 $(qlist -IU | grep " python_targets_python3_13" | awk '{ print $1 }' | tr '\n' ' ')
 CLEAN_DELAY=0 emerge -c
 eselect news read --quiet ; eselect news purge
 eselect editor set vim
+etc-update --automode -5
+eix-update
+eclean-pkg -d
+eclean-dist
 
-systemctl enable auditd
+systemctl enable kernel-bootcfg-boot-successful
+emerge -jv1 sys-kernel/gentoo-sources
+KVER=$(qlist -ICv -F '%{PVR}' sys-kernel/gentoo-sources)
+mkdir -p /usr/src/linux-${KVER}-gentoo-obj
+cp /var/db/repos/dcg2/bootstrap/usr/src/linux-obj/.config /usr/src/linux-${KVER}-gentoo-obj
+ln -sfn linux-${KVER}-gentoo-obj /usr/src/linux-obj
+make -C /usr/src/linux O=/usr/src/linux-obj -j24 modules bzImage
+make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
 
-mkdir -p /etc/systemd/system/systemd-tpm2-setup.service.d
-cat > /etc/systemd/system/systemd-tpm2-setup.service.d/env.conf <<EOF
-[Service]
-Environment=SYSTEMD_RELAX_XBOOTLDR_CHECKS=1
-EOF
-
-setsebool -P systemd_tmpfiles_manage_all on
-setsebool -P global_ssp on
-setsebool -P user_tcp_server on
-setsebool -P user_udp_server on
+ln -sfn /usr/bin/liquidprompt /etc/profile.d/liquidprompt.sh
+mkdir /etc/sudoers.d/
 
 cp /usr/share/pam/security/faillock.conf /etc/security/faillock.conf
 semanage fcontext -a -t etc_t /etc/security/faillock.conf
@@ -200,7 +208,7 @@ auth      [success=3 default=ignore] pam_krb5.so ignore_root try_first_pass
 auth      [success=3 default=ignore] pam_unix.so nullok try_first_pass
 auth      [default=3]   pam_succeed_if.so uid >= 1000 quiet_success
 auth      [success=1 default=2] pam_sss.so use_first_pass
-auth      optional      pam_afs_session.so ignore_root nopag
+#auth      optional      pam_afs_session.so ignore_root nopag
 auth      sufficient    pam_group.so
 auth      [default=die] pam_faillock.so authfail
 auth      required      pam_deny.so
@@ -228,32 +236,82 @@ session   required      pam_env.so
 session   optional      pam_krb5.so ignore_root
 session   required      pam_unix.so
 session   optional      pam_sss.so
-session   optional      pam_afs_session.so ignore_root nopag
+#session   optional      pam_afs_session.so ignore_root nopag
 EOF
+
+cat > /etc/audit/rules.d/10-base-config.rules  <<EOF
+-D
+-b 8192
+--backlog_wait_time 0
+-f 1
+EOF
+cat > /etc/audit/rules.d/30-stig.rules <<EOF
+-a always,exit -F arch=b64 -S adjtimex,settimeofday -F key=time-change
+-a always,exit -F arch=b64 -S clock_settime -F a0=0x0 -F key=time-change
+-a always,exit -F path=/etc/timezone -F perm=wa -k time-change
+-a always,exit -F path=/etc/localtime -F perm=wa -k time-change
+-a always,exit -F path=/etc/passwd -F perm=wa -k identity
+-a always,exit -F path=/etc/shadow -F perm=wa -k identity
+-a always,exit -F path=/etc/group -F perm=wa -k identity
+-a always,exit -F path=/etc/gshadow -F perm=wa -k identity
+-a always,exit -F path=/etc/krb5.conf -F perm=wa -k authentication
+-a always,exit -F path=/etc/pam.d/system-auth -F perm=wa -k authentication
+-a always,exit -F path=/etc/pam.d/sudo -F perm=wa -k authentication
+-a always,exit -F dir=/etc/security/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/ssh/ssh_config -F perm=wa -k authentication
+-a always,exit -F dir=/etc/ssh/ssh_config.d/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/ssh/sshd_config -F perm=wa -k authentication
+-a always,exit -F dir=/etc/ssh/sshd_config.d/ -F perm=wa -k authentication
+-a always,exit -F path=/etc/sssd/sssd.conf -F perm=wa -k authentication
+-a always,exit -F path=/etc/sudoers -F perm=wa -k actions
+-a always,exit -F dir=/etc/sudoers.d/ -F perm=wa -k actions
+-a always,exit -F arch=b64 -S sethostname,setdomainname -F key=system-locale
+-a always,exit -F path=/etc/locale.gen -F perm=wa -k system-locale
+-a always,exit -F path=/etc/issue -F perm=wa -k system-locale
+-a always,exit -F path=/etc/hosts -F perm=wa -k system-locale
+-a always,exit -F path=/etc/hostname -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S chown,fchown,lchown,fchownat -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=4294967295 -F key=perm_mod
+-a always,exit -F arch=b64 -S open,truncate,ftruncate,creat,openat,open_by_handle_at -F exit=-EACCES -F auid>=1000 -F auid!=4294967295 -F key=access
+-a always,exit -F arch=b64 -S open,truncate,ftruncate,creat,openat,open_by_handle_at -F exit=-EPERM -F auid>=1000 -F auid!=4294967295 -F key=access
+-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=4294967295 -F key=export
+EOF
+cat > /etc/audit/rules.d/31-privileged.rules <<EOF
+-a always,exit -F path=/bin/passwd -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/bin/ping -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/bin/su -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/sbin/mount.nfs -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/atop -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/cgexec -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chage -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chfn -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/chsh -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/expiry -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/fusermount -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/gpasswd -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/ksu -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/mailq -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/mandb -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/man -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newgidmap -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newgrp -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/newuidmap -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/pkexec -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/staprun -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/bin/sudo -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/sbin/nullmailer-queue -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+-a always,exit -F path=/usr/sbin/rscsi -F perm=x -F auid>=1000 -F auid!=4294967295 -F key=privileged
+EOF
+systemctl enable auditd
 
 cat > /etc/smartd.conf <<EOF
 DEVICESCAN -a -o on -S on -s (S/../.././02|L/../../6/03) -H -m root
 EOF
 systemctl enable smartd
+systemctl enable haveged
 
-systemctl enable systemd-networkd
-
-cat > /etc/systemd/timesyncd.conf <<EOF
-[Time]
-NTP=192.168.180.1
-EOF
-systemctl enable systemd-timesyncd
-
-cat > /etc/systemd/resolved.conf <<EOF
-[Resolve]
-DNS=192.168.180.1
-DNS=192.168.181.13
-Domains=largedata.net
-DNSSEC=no
-DNSOverTLS=no
-LLMNR=no
-EOF
-systemctl enable systemd-resolved
+systemctl enable systemd-{networkd,timesyncd,resolved}
 
 systemctl enable sshd.socket
 ssh-keygen -A
@@ -261,63 +319,44 @@ mkdir -p -m 0750 /root/.ssh && cat > /root/.ssh/authorized_keys <<EOF
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
 EOF
 
-useradd -G wheel toor
-semanage login -a -s staff_u toor
-printf "toor:$(openssl rand -base64 32)" | chpasswd
-mkdir -m 0750 /home/toor/.ssh && cat > /home/toor/.ssh/authorized_keys <<EOF                                                                                                                                                            
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6fabrxoskifxFtfW/9U9pr2xHsTCcdb1nhzgYm1m6t dkleiner@briar
-EOF
-chown -R toor:toor /home/toor/.ssh
-
-systemctl enable haveged
-
-semanage login -a -s root root
-sed -i -e 's/^root.*/root ALL=(ALL:ALL) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: ALL/g' /etc/sudoers
-
-setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /
+sepolgen-ifgen
+setfiles -v /etc/selinux/mcs/contexts/files/file_contexts /{bin,etc,home,lib,lib64,media,mnt,opt,root,sbin,tmp,usr,var}
 
 gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
 
-cat > /etc/portage/make.profile/packages <<EOF
-*sys-kernel/gentoo-sources:6.18.65
-EOF
-cat > /etc/portage/make.profile/package.use <<EOF
-sys-kernel/gentoo-sources experimental symlink
-EOF
-emerge -jv1 sys-kernel/gentoo-sources
-mkdir -p /usr/src/linux-6.18.65-gentoo-obj
-cp usr/src/linux-obj/.config /usr/src/linux-6.18.65-gentoo-obj
-ln -sfn /usr/src/linux linux-6.18.65-gentoo
-ln -sfn /usr/src/linux-obj linux-6.18.65-gentoo-obj
-make -C /usr/src/linux O=/usr/src/linux-obj modules bzImage
-make -C /usr/src/linux O=/usr/src/linux-obj modules_install install
-
-### EMERGE, BUILD, INSTALL KERNEL
-
 rm -fr /etc/resolv.conf
+
 EOC
 
+# !!!!!!!!!!!!!!!!!!!!!!!
+# !! SET ROOT PASSWORD !!
+# !!!!!!!!!!!!!!!!!!!!!!!
+# echo -n "root:password" | chroot /mnt chpasswd
+rm /mnt/root/.bash_history
+
 printf "${HOST}\n" > /mnt/etc/hostname
-cat > /mnt/etc/systemd/network/mgmt.network <<EOF
+cat > /mnt/etc/systemd/network/cmf.network <<EOF
 [Match]
 MACAddress=${MACADDRESS}
 
 [Network]
 Address=${IPADDRESS}
 Gateway=${GATEWAY}
-
-[Link]
-MTUBytes=9000
 EOF
 
-sleep 1
+cat > /mnt/etc/systemd/timesyncd.conf <<EOF
+[Time]
+NTP=${NTP}
+EOF
+cat > /mnt/etc/systemd/resolved.conf <<EOF
+[Resolve]
+DNS=${DNS}
+EOF
 
-umount -R /mnt/{dev{/pts,/shm,},var/tmp,tmp,proc,sys,run}
-umount /mnt/root/.keystore
-umount /mnt/boot
+udevadm trigger && udevadm settle && sleep 1
+
 umount -R /mnt
+dmsetup remove_all -f
 
-cryptsetup close keystore
-
-# efibootmgr -v -c -b 0 -d /dev/sda -L Gentoo -l \\EFI\\Linux\\gentoo-6.18.35-gentoo-dist-bin.efi
+# efibootmgr -v -c -b 0 -d /dev/sda -L Gentoo -l \\EFI\\Linux\\gentoo-6.18.35-gentoo.efi

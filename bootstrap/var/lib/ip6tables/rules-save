@@ -1,0 +1,52 @@
+*mangle
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+COMMIT
+
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+:input_ext - [0:0]
+:input_int - [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m state --state ESTABLISHED -j ACCEPT
+-A INPUT -p ipv6-icmp -m state --state RELATED -j ACCEPT
+-A INPUT -i enp65s0f0np0 -j input_ext
+-A INPUT -i eno1np0 -j input_int
+-A INPUT -i enp129s+ -j input_int
+-A INPUT -i enp1s+ -j input_int
+-A INPUT -m limit --limit 3/min -j LOG --log-prefix "IPT-IN-ILL-TARGET " --log-tcp-options --log-ip-options
+-A INPUT -j DROP
+-A FORWARD -m pkttype --pkt-type broadcast -j DROP
+-A FORWARD -m pkttype --pkt-type multicast -j DROP
+-A FORWARD -m limit --limit 3/min -j LOG --log-prefix "IPT-FWD-ILL-ROUTING " --log-tcp-options --log-ip-options
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 128 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 133 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 134 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 135 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 136 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 137 -j ACCEPT
+-A input_ext -p ipv6-icmp -m icmp6 --icmpv6-type 130 -j ACCEPT
+-A input_ext -s fe80::/10 -m state --state NEW,RELATED,ESTABLISHED -j ACCEPT
+-A input_ext -s 2001:480:23:4002::16/128 -m comment --comment "003 dns drop ieapp v6" -j DROP
+-A input_ext -s 2001:480:23:4002::17/128 -m comment --comment "003 dns drop iecac v6" -j DROP
+-A input_ext -s 2001:480:23:4002::18/128 -m comment --comment "003 dns drop iecoop v6" -j DROP
+-A input_ext -s 2001:480:23::/48 -m comment --comment cmf -m state --state NEW,RELATED,ESTABLISHED -j ACCEPT
+-A input_ext -s 2001:480:23:4002:230:48ff:fe78:1c23/128 -m comment --comment fermi -m state --state NEW,RELATED,ESTABLISHED -j ACCEPT
+-A input_ext -p ipv6-icmp -m limit --limit 3/min -j LOG --log-prefix "IPT-INext-DROP-DEFLT " --log-tcp-options --log-ip-options
+-A input_ext -p tcp -m limit --limit 3/min -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -j LOG --log-prefix "IPT-INext-DROP-DEFLT " --log-tcp-options --log-ip-options
+-A input_ext -p udp -m limit --limit 3/min -m state --state NEW -j LOG --log-prefix "IPT-INext-DROP-DEFLT " --log-tcp-options --log-ip-options
+-A input_ext -j DROP
+-A input_int -j ACCEPT
+COMMIT
+
+*raw
+:PREROUTING ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+-A PREROUTING -i lo -j NOTRACK
+-A OUTPUT -o lo -j NOTRACK
+COMMIT

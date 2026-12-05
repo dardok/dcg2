@@ -9,9 +9,9 @@ DIR=$(dirname ${0})
 . ${DIR}/vars.sh
 [[ -e ${DIR}/.vars.sh ]] && . ${DIR}/.vars.sh
 
-[[ -b /dev/disk/by-id/${DISK_ID} ]] || { echo "Disk Device /dev/disk/by-id/${DISK_ID} does not exist" ; exit 1 ; }
-
 SYS_DISK=/dev/disk/by-id/${DISK_ID}
+
+[[ -b ${SYS_DISK} ]] || { echo "Disk Device ${SYS_DISK} does not exist" ; exit 1 ; }
 
 if [[ -t 0 ]] ; then
 	read -sp "Passphrase: " P ; echo
@@ -23,11 +23,11 @@ fi
 [[ "${#P}" -ge 1 && "${P}" == "${P2}" ]] || { echo "Passphrase empty or does not match" ; exit 1 ; }
 
 dmsetup remove_all -f
-blockdev --rereadpt ${SYS_DISK}
+blockdev --rereadpt ${SYS_DISK} && sleep 1
 dd if=/dev/zero of=${SYS_DISK} bs=512c count=2048 status=noxfer
 dd if=/dev/zero of=${SYS_DISK} bs=512c seek=$(($(lsblk -n -b -d -o SIZE ${SYS_DISK}) / 512 - 32)) bs=512 count=32 status=noxfer
-udevadm trigger && udevadm settle
-blockdev --rereadpt ${SYS_DISK}
+udevadm trigger && udevadm settle && sleep 1
+blockdev --rereadpt ${SYS_DISK} && sleep 1
 
 parted ---pretend-input-tty ${SYS_DISK} <<EOF
 mklabel gpt
@@ -53,33 +53,32 @@ while [[ ! -b ${SYS_DISK}-part2 ]] ; do
 done
 sleep 1
 
-SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
-UUID=$(blkid -o value -s UUID ${SYS_DISK}-part2)
-cryptsetup -q luksFormat ${SYS_DISK}-part2 --perf-no_read_workqueue --perf-no_write_workqueue --integrity hmac-sha256 <<<${P}
-cryptsetup -q open ${SYS_DISK}-part2 luks-${UUID} <<<${P}
+SYS_SN=$(cat /sys/class/dmi/id/product_serial | tr '[A-Z]' ['a-z'])
 
-pvcreate -ff -y /dev/mapper/luks-${UUID}
-vgcreate -y vg.${SN} /dev/mapper/luks-${UUID}
-lvcreate -y -L 128G vg.${SN} -n root
-lvcreate -y -L 128G vg.${SN} -n var
-lvcreate -y -L 64G vg.${SN} -n log
-lvcreate -y -L 32G vg.${SN} -n audit
-lvcreate -y -L 100%FREE vg.${SN} -n home
+pvcreate -ff -y ${SYS_DISK}-part2
+vgcreate -y vg.${SYS_SN} ${SYS_DISK}-part2
+lvcreate -y -L 128G vg.${SYS_SN} -n root
+lvcreate -y -L 128G vg.${SYS_SN} -n var
+lvcreate -y -L 64G vg.${SYS_SN} -n log
+lvcreate -y -L 32G vg.${SYS_SN} -n audit
+lvcreate -y -l 100%FREE vg.${SYS_SN} -n home
+
+for LV in root var log audit home ; do
+	INTEGRITY=""
+	[ "${LV}" != "home" ] && INTEGRITY="--integrity=hmac-sha256"
+	cryptsetup -q luksFormat --type luks2 --label=${LV} --perf-no_read_workqueue --perf-no_write_workqueue ${INTEGRITY} /dev/vg.${SYS_SN}/${LV} <<<${P}
+	LV_UUID=$(blkid -o value -s UUID /dev/vg.${SYS_SN}/${LV})
+	PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto /dev/vg.${SYS_SN}/${LV}
+	cryptsetup -q open /dev/vg.${SYS_SN}/${LV} luks-${LV_UUID}
+	mkfs.xfs -L ${LV} -f /dev/mapper/luks-${LV_UUID}
+
+	[ "${LV}" == "root" ] && MNT=/mnt || MNT=${MNT}/${LV}
+	[ "${LV}" == "home" ] && MNT=/mnt/home
+	mkdir -p -m 0 ${MNT}
+	mount /dev/mapper/luks-${LV_UUID} ${MNT}
+done
+
 udevadm trigger && udevadm settle && sleep 1
-
-PASSWORD="${P}" systemd-cryptenroll --tpm2-device=auto ${SYS_DISK}-part2
-
-mkfs.xfs -L root -f /dev/mapper/vg.${SN}-root
-mount /dev/mapper/vg.${SN}-root /mnt
-mkdir -p -m 0 /mnt/var
-mkfs.xfs -L var -f /dev/mapper/vg.${SN}-var
-mount /dev/mapper/vg.${SN}-var /mnt/var
-mkdir -p -m 0 /mnt/var/log
-mkfs.xfs -L log -f /dev/mapper/vg.${SN}-log
-mount /dev/mapper/vg.${SN}-log /mnt/var/log
-mkdir -p -m 0 /mnt/var/log/audit
-mkfs.xfs -L audit -f /dev/mapper/vg.${SN}-audit
-mount /dev/mapper/vg.${SN}-audit /mnt/var/log/audit
 
 umount -R /mnt
 dmsetup remove_all -f

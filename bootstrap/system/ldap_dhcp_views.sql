@@ -31,7 +31,7 @@ drop sequence if exists _ldap_dhcp_oc_mappings_id_seq;
 
 create or replace function ou2dn(text) returns text as $$
 	select 'dc=' || array_to_string(regexp_split_to_array($1, E'\\.'), ',dc=');
-$$ language sql;
+$$ language sql STABLE PARALLEL SAFE;
 
 ---
 --- ldap_oc_mappings
@@ -67,7 +67,7 @@ create index on _ldap_dhcp_oc_mappings (name);
 
 create or replace function _ldap_dhcp_oc_mappings_id(text) returns integer as $$
 	select id from _ldap_dhcp_oc_mappings where name = $1
-$$ language sql;
+$$ language sql STABLE PARALLEL SAFE SET search_path = public, pg_temp;
 
 --  create table ldap_oc_mappings
 --  (
