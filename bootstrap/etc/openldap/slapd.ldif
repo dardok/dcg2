@@ -32,8 +32,8 @@ olcSecurity: simple_bind=128
 olcLocalSSF: 112
 olcAuthzPolicy: none
 olcAuthzRegexp: "gidNumber=0\+uidNumber=0,cn=peercred,cn=external,cn=auth" "cn=config"
-olcTLSCertificateFile: /etc/ssl/openldap/server.crt
-olcTLSCertificateKeyFile: /etc/ssl/openldap/server.key
+olcTLSCertificateFile: /etc/openldap/certs/server.crt
+olcTLSCertificateKeyFile: /etc/openldap/certs/server.key
 olcTLSCACertificateFile: /etc/ssl/certs/DCG_Root_CA_2.crt
 olcTLSVerifyClient: try
 olcTLSCipherSuite: HIGH:MEDIUM:+TLSv1.2:+TLSv1.3
@@ -143,7 +143,7 @@ olcPcacheTemplate: (objectClass=*) 0 3600 300
 dn: olcDatabase={0}mdb,olcOverlay={1}pcache,olcDatabase={2}ldif,cn=config
 objectClass: olcMdbConfig
 objectClass: olcPcacheDatabase
-olcDbDirectory: /var/lib/openldap/pcache
+olcDbDirectory: /var/lib/openldap-data/pcache
 olcDbMaxsize: 1073741824
 olcDbIndex: objectClass eq
 olcDbIndex: cn,sn,uid  pres,eq,sub
