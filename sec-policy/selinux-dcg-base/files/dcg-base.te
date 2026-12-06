@@ -55,8 +55,9 @@ udev_read_runtime_files(fsadm_t)
 fs_list_tmpfs(getty_t)
 
 #============= httpd_t ==============
-corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
 allow httpd_t git_exec_t:file { execute execute_no_trans getattr map open read };
+corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
+portage_read_ebuild(httpd_t)
 
 #============= local_login_t ==============
 files_search_default(local_login_t)
