@@ -7,9 +7,12 @@ require {
 	type getty_t;
 	type git_exec_t;
 	type gpg_runtime_t;
+	type hi_reserved_port_t;
 	type httpd_t;
 	type httpd_sys_script_t;
 	type initrc_t;
+	type kadmind_t;
+	type krb5kdc_t;
 	type local_login_t;
 	type lvm_t;
 	type ntpd_t;
@@ -58,6 +61,16 @@ fs_list_tmpfs(getty_t)
 allow httpd_t git_exec_t:file { execute execute_no_trans getattr map open read };
 corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
 portage_read_ebuild(httpd_t)
+
+#============= kadmind_t ==============
+allow kadmind_t hi_reserved_port_t:tcp_socket name_bind;
+miscfiles_read_generic_certs(kadmind_t)
+systemd_read_machines(kadmind_t)
+systemd_stream_connect_resolved(kadmind_t)
+
+#============= krb5kdc_t ==============
+systemd_read_machines(krb5kdc_t)
+systemd_stream_connect_resolved(krb5kdc_t)
 
 #============= local_login_t ==============
 files_search_default(local_login_t)
