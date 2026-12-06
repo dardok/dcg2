@@ -43,10 +43,6 @@ require {
 	type user_runtime_root_t;
 	type user_runtime_t;
 	type var_lock_t;
-	class capability { sys_rawio net_admin };
-	class capability2 perfmon;
-	class file { create getattr ioctl link map open read unlink write };
-	class sem { associate read unix_read unix_write write };
 }
 
 #============= entropyd_t ==============
@@ -60,7 +56,7 @@ fs_list_tmpfs(getty_t)
 
 #============= httpd_t ==============
 corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
-allow httpd_t git_exec_t:file { execute execute_no_trans getattr open read };
+allow httpd_t git_exec_t:file { execute execute_no_trans getattr map open read };
 
 #============= local_login_t ==============
 files_search_default(local_login_t)
