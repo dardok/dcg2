@@ -60,7 +60,7 @@ fs_list_tmpfs(getty_t)
 
 #============= httpd_t ==============
 corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
-allow httpd_t git_exec_t:file { getattr execute open read };
+allow httpd_t git_exec_t:file { execute execute_no_trans getattr open read };
 
 #============= local_login_t ==============
 files_search_default(local_login_t)
