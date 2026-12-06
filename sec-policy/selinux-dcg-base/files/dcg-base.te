@@ -67,6 +67,7 @@ allow kadmind_t hi_reserved_port_t:tcp_socket name_bind;
 miscfiles_read_generic_certs(kadmind_t)
 systemd_read_machines(kadmind_t)
 systemd_stream_connect_resolved(kadmind_t)
+corenet_tcp_bind_kerberos_port(kadmind_t)
 
 #============= krb5kdc_t ==============
 systemd_read_machines(krb5kdc_t)
