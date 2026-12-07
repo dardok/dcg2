@@ -2,6 +2,7 @@ policy_module(dcg-base, 1.0)
 
 require {
 	type cgroup_t;
+	type chronyd_t;
 	type entropyd_t;
 	type fsadm_t;
 	type getty_t;
@@ -33,6 +34,7 @@ require {
 	type sssd_var_lib_t;
 	type staff_t;
 	type staff_screen_t;
+	type sysadm_t;
 	type syslogd_t;
 	type systemd_generator_t;
 	type systemd_logind_t;
@@ -47,6 +49,9 @@ require {
 	type user_runtime_t;
 	type var_lock_t;
 }
+
+#============= chronyd_t ==============
+allow chronyd_t sysadm_t:unix_dgram_socket sendto;
 
 #============= entropyd_t ==============
 fs_manage_tmpfs_dirs(entropyd_t)
@@ -146,6 +151,10 @@ systemd_watch_resolved_runtime_dirs(sssd_t)
 #============= staff_t ==============
 dontaudit staff_t staff_screen_t:process { noatsecure rlimitinh siginh }; # Quiet
 allow staff_t sshd_t:unix_stream_socket connectto;
+
+#============= sysadm_t ==============
+chronyd_dgram_send(sysadm_t)
+ldap_stream_connect(sysadm_t)
 
 #============= syslogd_t ==============
 allow syslogd_t cgroup_t:file { getattr open read write };

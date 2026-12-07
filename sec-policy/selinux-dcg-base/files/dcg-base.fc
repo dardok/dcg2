@@ -1,9 +1,9 @@
 /data                               -d  system_u:object_r:mnt_t:s0
 /data(/.*)?                         <<none>>
-/data/nfs(/.*)?                     gen_context(system_u:object_r:nfsd_rw_t,s0)
 /var/www/localhost/git-repos        gen_context(system_u:object_r:httpd_sys_content_t,s0)
 /etc/openldap/iphost\.d(/.*)?       gen_context(system_u:object_r:slapd_db_t,s0)
 /etc/openldap/ipnetwork\.d(/.*)?    gen_context(system_u:object_r:slapd_db_t,s0)
 /etc/openldap/service\.d(/.*)?      gen_context(system_u:object_r:slapd_db_t,s0)
 /etc/openldap/sudoers\.d(/.*)?      gen_context(system_u:object_r:slapd_db_t,s0)
 /etc/openldap/people\.d(/.*)?       gen_context(system_u:object_r:slapd_db_t,s0)
+/srv/nfs(/.*)?                      gen_context(system_u:object_r:nfsd_rw_t,s0)
