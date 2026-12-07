@@ -1,0 +1,746 @@
+begin;
+
+\! echo "domains"
+insert into domains (name, serialno) values
+	-- THERE CAN BE ONLY ONE
+	('largedata.net', cast(to_char(now(), 'YYMMDD') || '0001' as bigint))
+;
+
+\! echo "networks"
+insert into networks (name, cidr, dhcp_statements, dhcp_options) values
+ 	('largedata', '192.168.180.0/23',
+		ARRAY[ -- dhcp_statements
+			'next-server 192.168.180.2'
+		],
+		ARRAY[ -- dhcp_options
+			'domain-name-servers 192.168.180.2'
+		,	'ntp-servers 192.168.180.2'
+		,	'routers 192.168.180.2'
+		]
+	)
+;
+
+\! echo "device_groups"
+insert into device_groups (name, dhcp_statements, dhcp_options) values
+	('alien', NULL, ARRAY[
+		'dcg-extra-args "intel_pstate=disable"'
+	,	'interface-mtu 9000'
+	])
+,	('starlight-nrl', NULL, ARRAY[
+		'dcg-console "ttyS1,57600n8"'
+	])
+,	('dell100g', NULL, ARRAY[
+		'dcg-console "ttyS0,115200n8"'
+	,	'dcg-extra-args "intel_pstate=disable"'
+	])
+,	('thinkmate', NULL, ARRAY[
+		'dcg-console "ttyS0,115200n8"'
+	,	'dcg-extra-args "cpufreq=off"'
+	]) -- tm-1-brk
+,	('liqid-io', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+	,	'dcg-extra-args "intel_pstate=disable"'
+	,	'interface-mtu 9000'
+	])
+,	('as4124g', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+--	,	'interface-mtu 9000'
+	])
+,	('as1014', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+	,	'interface-mtu 9000'
+	])
+,	('asg1115', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+	,	'interface-mtu 9000'
+	])
+,	('as1115cs', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+	])
+,	('wkst-sc', NULL, ARRAY[
+		'dcg-console "ttyS1,115200n8"'
+	,	'interface-mtu 9000'
+	])
+,	('arista', NULL, NULL)
+,	('juniper', NULL, NULL)
+,	('nvidia', NULL, NULL)
+;
+
+\! echo "devices"
+insert into devices (id, name) values (-1, 'internet');
+
+\! echo "	managed"
+insert into devices (name, mac, ip, group_id) values
+	-- core
+	('actor',				'3c:ec:ef:d8:e5:3a',	'192.168.180.2',	device_group_id('as1014'))
+,	('actor-bmc',			'3c:ec:ef:d8:e8:03',	'192.168.181.2',	NULL) -- ADMIN:JGNSJCPBUT
+,	('baker',				'3c:ec:ef:d8:e2:d0',	'192.168.180.3',	device_group_id('as1014'))
+,	('baker-bmc',			'3c:ec:ef:d8:e4:6b',	'192.168.181.3',	NULL) -- ADMIN:OAKLLWMOKQ
+,	('canteen',				'3c:ec:ef:d8:e2:74',	'192.168.180.4',	device_group_id('as1014'))
+,	('canteen-bmc',			'3c:ec:ef:d8:e4:c9',	'192.168.181.4',	NULL) -- ADMIN:TYBKOBKSEA
+,	('diver',				'3c:ec:ef:d8:e5:8c',	'192.168.180.5',	device_group_id('as1014'))
+,	('diver-bmc',			'3c:ec:ef:d8:e7:da',	'192.168.181.5',	NULL) -- ADMIN:FFJMNRYBFN
+
+	-- Dardo's office
+,	('alien1',				'30:9c:23:ba:e3:f9',	'192.168.180.8',	device_group_id('alien')) -- radeon / 30:9c:23:ba:e3:fa 
+,	('alien2',				'30:9c:23:ba:c3:c8',	'192.168.180.9',	device_group_id('alien')) -- nvidia / 30:9c:23:ba:c3:c9
+,	('sm-wkst-1',			'3c:ec:ef:e5:42:97',	'192.168.181.50',	device_group_id('wkst-sc'))
+,	('sm-wkst-1-bmc',		'3c:ec:ef:e5:46:99',	'192.168.181.48',	NULL) -- ADMIN:RSOOMVTLRC
+
+	-- NRL servers
+,	('as4124g-1-nrl',		'3c:ec:ef:03:ea:fc',	'192.168.181.180',	device_group_id('as4124g'))
+,	('as4124g-1-nrl-bmc',	'3c:ec:ef:2e:6c:fe',	'192.168.181.170',	NULL) -- ADMIN:NPKECQEUWU
+,	('as1014-1-nrl',		'3c:ec:ef:71:dc:fc',	'192.168.181.181',	device_group_id('as1014'))
+,	('as1014-1-nrl-bmc',	'3c:ec:ef:71:de:5d',	'192.168.181.171',	NULL) -- ADMIN:CBCAMWZQAM
+,	('liqid-00',			'00:25:90:be:30:e2',	'192.168.180.220',	device_group_id('liqid-io'))	-- ethernet 1/45
+,	('liqid-00-bmc',		'00:25:90:be:32:7d',	'192.168.180.221',	NULL)							-- ethernet 1/44
+,	('liqid-01',			'00:25:90:be:31:30',	'192.168.180.222',	device_group_id('liqid-io'))	-- ethernet 1/47
+,	('liqid-01-bmc',		'00:25:90:be:32:a4',	'192.168.180.223',	NULL)							-- ethernet 1/42
+,	('liqid-02',			'00:25:90:be:30:84',	'192.168.180.224',	device_group_id('liqid-io'))	-- ethernet 1/48
+,	('liqid-02-bmc',		'00:25:90:be:32:4e',	'192.168.180.225',	NULL)							-- ethernet 1/41
+,	('dell100g1',			'e4:43:4b:3b:4f:a0',	'192.168.180.120',	device_group_id('dell100g'))
+,	('dell100g1-bmc',		'4c:d9:8f:10:56:88',	'192.168.180.121',	NULL)
+,	('dell100g2',			'e4:43:4b:3b:53:40',	'192.168.180.122',	device_group_id('dell100g'))
+,	('dell100g2-bmc',		'4c:d9:8f:10:58:2c',	'192.168.180.123',	NULL)
+,	('dell100g5',			'e4:43:4b:3b:2c:a0',	'192.168.180.128',	device_group_id('dell100g'))
+,	('dell100g5-bmc',		'4c:d9:8f:10:58:4a',	'192.168.180.129',	NULL)
+
+	-- Starlight servers
+,	('starlight-nrl-00',	'50:46:5d:e8:b6:be',	'192.168.180.35',	device_group_id('starlight-nrl'))
+,	('starlight-nrl-00-bmc','50:46:5d:e4:3a:f6',	'192.168.180.45',	NULL)
+,	('starlight-nrl-02',	'50:46:5d:e8:b6:c0',	'192.168.180.37',	device_group_id('starlight-nrl'))
+,	('starlight-nrl-02-bmc','50:46:5d:e4:3c:de',	'192.168.180.47',	NULL)
+,	('as4124g-1-chi',		'3c:ec:ef:03:ea:5e',	'192.168.181.183',	device_group_id('as4124g'))
+,	('as4124g-1-chi-bmc',	'3c:ec:ef:2e:56:a5',	'192.168.181.173',	NULL) -- ADMIN:GHUBOBPKKE
+,	('as1014-1-chi',		'3c:ec:ef:72:a5:54 ',	'192.168.181.184',	device_group_id('as1014'))
+,	('as1014-1-chi-bmc',	'3c:ec:ef:72:a7:4a',	'192.168.181.174',	NULL) -- ADMIN:WOKGRVWFWF
+,	('dell100g3',			'e4:43:4b:3b:4e:c0',	'192.168.180.124',	device_group_id('dell100g'))
+,	('dell100g3-bmc',		'4c:d9:8f:10:53:e8',	'192.168.180.125',	NULL)
+,	('dell100g4',			'e4:43:4b:3b:52:90',	'192.168.180.126',	device_group_id('dell100g'))
+,	('dell100g4-bmc',		'4c:d9:8f:10:58:44',	'192.168.180.127',	NULL)
+,	('gen5-3-sc',			'7c:c2:55:a9:9f:88',	'192.168.181.88',	device_group_id('asg1115')) -- S886418X4117063
+,	('gen5-3-sc-bmc',		'7c:c2:55:51:26:ed',	'192.168.181.89',	NULL) -- ADMIN:BQGRDMJLVQ
+,	('gen5-2-sc',			'7c:c2:55:a8:bc:58',	'192.168.181.90',	device_group_id('asg1115')) -- S886418X4117062
+,	('gen5-2-sc-bmc',		'7c:c2:55:51:27:2b',	'192.168.181.91',	NULL) -- ADMIN:FAMYTVHEHN
+
+	-- ESNet/McLean servers
+,	('as4124g-1-mcln',		'3c:ec:ef:03:e9:60',	'192.168.181.185',	device_group_id('as4124g'))
+,	('as4124g-1-mcln-bmc',	'3c:ec:ef:2e:48:5a',	'192.168.181.175',	NULL) -- ADMIN:BONQYGVZLZ
+,	('as1014-1-mcln',		'3c:ec:ef:71:ca:ab',	'192.168.181.186',	device_group_id('as1014'))
+,	('as1014-1-mcln-bmc',	'3c:ec:ef:71:cc:91',	'192.168.181.176',	NULL) -- ADMIN:ZYCZCGLOTH
+,	('gen5-6-sc',			'7c:c2:55:a8:bc:98',	'192.168.181.86',	device_group_id('asg1115')) -- S886418X4117056
+,	('gen5-6-sc-bmc',		'7c:c2:55:51:26:d3',	'192.168.181.87',	NULL) -- ADMIN:OUSAWNUHGH
+,	('asg1115-1-sc',		'7c:c2:55:a9:ab:78',	'192.168.180.40',	device_group_id('asg1115'))
+,	('asg1115-1-sc-bmc',	'7c:c2:55:51:2b:33',	'192.168.180.41',	NULL) -- ADMIN:JXMRBVSACS
+,	('asg1115-2-sc',		'7c:c2:55:a9:ab:58',	'192.168.180.42',	device_group_id('asg1115'))
+,	('asg1115-2-sc-bmc',	'7c:c2:55:51:c8:32',	'192.168.180.43',	NULL) -- ADMIN:BSGFSLGQID
+,	('as1115cs-3-sc',		'90:5a:08:c4:9b:de',	'192.168.180.44',	device_group_id('as1115cs'))
+,	('as1115cs-3-sc-bmc',	'90:5a:08:84:be:02',	'192.168.180.45',	NULL) -- ADMIN:XPPYJUSVLO
+
+	-- ESNet/Berkeley servers
+,	('as1014-1-brk',		'3c:ec:ef:71:cb:3c',	'192.168.181.182',	device_group_id('as1014'))
+,	('as1014-1-brk-bmc',	'3c:ec:ef:71:cc:db',	'192.168.181.172',	NULL) -- ADMIN:LZHRRTAPVR / 192.168.120.22
+,	('tm-1-brk',			'b4:2e:99:b7:48:eb',	'192.168.181.190',	device_group_id('thinkmate'))
+,	('tm-1-brk-bmc',		'b4:2e:99:b7:48:ed',	'192.168.181.191',	NULL) -- ADMIN:ADMIN / 192.168.120.19
+
+	-- SC26 servers
+,	('as1014-sc',			'3c:ec:ef:da:a9:8a',    '192.168.181.28',	device_group_id('as1014'))
+,	('as1014-sc-bmc',		'3c:ec:ef:da:aa:be',    '192.168.181.29',	NULL) -- ADMIN:GQVGZJGHHM
+,	('gen5-9-sc',			'7c:c2:55:a9:ab:18',	'192.168.181.80',	device_group_id('asg1115')) -- S886418X4117059
+,	('gen5-9-sc-bmc',		'7c:c2:55:51:27:22',	'192.168.181.81',	NULL) -- ADMIN:CXOFSEPRQO
+,	('gen5-8-sc',			'7c:c2:55:a9:ab:d8',	'192.168.181.82',	device_group_id('asg1115')) -- S886418X4117058
+,	('gen5-8-sc-bmc',		'7c:c2:55:51:26:d5',	'192.168.181.83',	NULL) -- ADMIN:QUCFKHKDJM
+,	('gen5-7-sc',			'7c:c2:55:a9:9f:18',	'192.168.181.84',	device_group_id('asg1115')) -- S886418X4117058
+,	('gen5-7-sc-bmc',		'7c:c2:55:51:26:bb',	'192.168.181.85',	NULL) -- ADMIN:HIFUBGWYPZ
+,	('gen5-1-sc',			'7c:c2:55:a9:aa:f8',	'192.168.181.92',	device_group_id('asg1115'))
+,	('gen5-1-sc-bmc',		'7c:c2:55:51:27:4b',	'192.168.181.93',	NULL) -- ADMIN:OLRAKVBLVA
+,	('gen5-0-sc',			'7c:c2:55:a9:aa:68',	'192.168.181.94',	device_group_id('asg1115'))
+,	('gen5-0-sc-bmc',		'7c:c2:55:51:2b:12',	'192.168.181.95',	NULL) -- ADMIN:BJGZUWAMKD
+,	('wkst-2-sc',			'3c:ec:ef:e5:42:5c',	'192.168.181.96',	device_group_id('wkst-sc'))
+,	('wkst-2-sc-bmc',		'3c:ec:ef:e5:46:5e',	'192.168.181.97',	NULL) -- ADMIN:IYTFPLKAXL
+,	('wkst-3-sc',			'3c:ec:ef:e5:43:34',	'192.168.181.98',	device_group_id('wkst-sc'))
+,	('wkst-3-sc-bmc',		'3c:ec:ef:e5:47:36',	'192.168.181.99',	NULL) -- ADMIN:HFIVOQVLTG
+
+,	('chonk',				'4c:bb:47:b1:1b:83',	'192.168.180.97',	NULL)
+,	('chonk-bmc',			'4c:bb:47:c6:84:e8',	'192.168.180.98',	NULL) -- root:0penBmc
+
+,	('sc26-laptop-1',		NULL,					'192.168.180.230',	NULL)
+,	('sc26-laptop-2',		NULL,					'192.168.180.231',	NULL)
+
+	-- NRL switches
+,	('arista-7280qr-nrl',	'98:5d:82:47:b4:0e',	'192.168.180.114',	device_group_id('arista')) -- admin:l3tm31nn0w
+,	('arista-7060-nrl',		'fc:bd:67:3a:79:70',	'192.168.180.119',	device_group_id('arista')) -- admin:l3tm31nn0w
+,	('arista-7050-nrl',		'fc:bd:67:5d:71:ec',	'192.168.181.220',	device_group_id('arista')) -- admin:admin
+,	('juniper-qfx10002-nrl','cc:e1:94:85:21:38',	'192.168.181.158',	device_group_id('juniper')) -- root:admin123
+
+	-- Starlight switches
+,	('arista-7280qr-sl',	'98:5d:82:47:b1:c6',	'192.168.181.153',	device_group_id('arista')) -- admin:l3tm31nn0w
+,	('arista-7060-sl',		'fc:bd:67:3a:76:da',	'192.168.181.157',	device_group_id('arista')) -- admin:l3tm31nn0w
+,	('arista-7050-chi',		'fc:bd:67:5d:75:88',	'192.168.181.222',	device_group_id('arista')) -- admin:admin
+
+	-- ESNet/Berkeley switches
+,	('arista-7050-brk',		'fc:bd:67:5d:8f:50',	'192.168.181.221',	device_group_id('arista')) -- admin:admin
+
+	-- ESNet/McLean switches
+,	('arista-7050-mcln',	'2c:dd:e9:10:ed:64',	'192.168.181.228',	device_group_id('arista')) -- admin:admin
+,	('nvidia-sn4700-mcln',	'08:c0:eb:42:9a:c2',	'192.168.180.100',	device_group_id('nvidia')) -- admin:admin
+,	('arista-7060x6-sc26-2','6c:92:f6:bd:e8:c7',	'192.168.181.166',	device_group_id('arista')) -- admin:admin
+
+	-- SC26 switches
+,	('arista-7060x6-sc26-1','6c:92:f6:be:02:ac',	'192.168.181.165',	device_group_id('arista')) -- chicago/sc26
+
+	-- Management switches
+,	('arista-7010t-nrl',	'd4:af:f7:c2:4f:48',	'192.168.181.224',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-nrl-1',	'98:5d:82:93:05:fc',	'192.168.181.230',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-nrl-2',	'c0:d6:82:0d:0b:3a',	'192.168.181.229',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-nrl-3',	'fc:59:c0:de:30:75',	'192.168.181.231',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-chi',	'd4:af:f7:c2:24:0a',	'192.168.181.225',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-mcln',	'd4:af:f7:c2:4a:a4',	'192.168.181.227',	device_group_id('arista')) -- admin:admin
+,	('arista-7010t-morn',	'd4:af:f7:c2:27:a0',	'192.168.181.226',	device_group_id('arista')) -- admin:admin
+
+,	('bonobo',				NULL,					'192.168.181.254',	NULL)
+;
+
+\! echo "	foreign"
+insert into devices (name) values
+	-- switches
+	('ptxn-rsch1') 			-- Rivertech MAX Cisco
+
+,	('lbnl59-tb-as9716-32d-1') 	-- ESNet Edgecore DCS510 at Berkeley
+,	('lbnl59-tb-as9736-64d-1') 	-- ESNet Edgecore DCS520 at Berkeley
+,	('star-tb-as9716-32d-1')	-- ESNet Edgecore DCS510 at StarLight
+
+,   ('MCLN-8190-CENI') 		-- McLean Ciena 8190
+,   ('STAR-8190-CENI') 		-- StarLight Ciena 8190
+,	('sldell9432') 			-- StarLight Dell Z9432
+,	('sl-z9664f') 			-- StarLight Dell Z9664
+,	('Ar400CR3') 			-- StarLight Arista 7280cr3
+,	('sc26ar800g')			-- SC26 Starlight Arista
+
+,   ('star-data-sw') 		-- SC26 FABRIC
+,   ('scn-sw-cela-3') 		-- SC26 Nokia to McLean
+
+	-- hosts
+,	('SL-spark-a')			-- SC26 Starlight SPARK
+,	('SL-spark-b')			-- SC26 Starlight SPARK
+;
+
+\! echo "locations"
+insert into locations (name, latitude, longitude) values
+	('NRL - Washington, DC', 38.82372, -77.02163)
+,	('RiverTech MAX - College Park, MD', 38.99368, -77.00221)
+,	('ESNet - McLean, VA', 38.93293, -77.23953)
+,	('StarLight - Chicago, IL', 42.05044, -87.68206)
+,	('ESNet - Berkeley, CA', 37.87593, -122.25006)
+,	('SC26 - Chicago, IL', 41.8827, -87.6227)
+;
+
+\! echo "host_groups"
+insert into host_groups (name, boot_default) values
+	('core', NULL)
+,	('alien', NULL)
+,	('starlight-asus', NULL)
+,	('dell100g', NULL)
+,	('liqid-io', NULL)
+,	('morn', NULL)
+,	('sc26', NULL)
+;
+
+\! echo "host_types"
+insert into host_types (name, arch, kernel_opt, cpuflags) values
+	-- GenuineIntel
+	('woodcrest',			'core2',			'CORE2',			'                       mmx mmxext                          sse sse2 sse3               ssse3')
+,	('harpertown',			'core2',			'CORE2',			'                       mmx mmxext                          sse sse2 sse3 sse4_1        ssse3')
+,	('nehalem',				'nehalem',			'NEHALEM',			'                       mmx mmxext        popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('westmere',			'westmere',			'WESTMERE',			'aes                    mmx mmxext pclmul popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('sandybridge',			'sandybridge',		'SANDYBRIDGE',		'aes avx                mmx mmxext pclmul popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('ivybridge',			'ivybridge',		'IVYBRIDGE',		'aes avx      f16c      mmx mmxext pclmul popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('haswell',				'haswell',			'HASWELL',			'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('cometlake',			'skylake',			'SKYLAKE',			'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand     sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('skylake',				'skylake-avx512',	'SKYLAKEX',			'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt            sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' avx512f avx512dq avx512cd avx512bw avx512vl' )
+,	('alderlake',			'alderlake',		'ALDERLAKE',		'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3')
+,	('sapphirerapids',		'sapphirerapids',	'SAPPHIRERAPIDS',	'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+        ' avx512f avx512dq avx512cd avx512bw avx512vl avx512vbmi' )
+,	('sapphirerapids-ws',	'sapphirerapids',	'SAPPHIRERAPIDS',	'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+ 		' avx512f avx512dq avx512cd avx512bw avx512vl avx512vbmi avx512_bf16 avx512_bitalg avx512_vbmi2 avx512_vnni avx512_vpopcntdq avx512ifma avx512_fp16' ||
+ 		' vpclmulqdq')
+
+	-- AuthenticAMD
+,	('opteron',				'amdfam10',			'K10',				'                       mmx mmxext        popcnt        sha sse sse2 sse3' ||
+		' sse4a 3dnow 3dnowext')
+,	('ryzen',				'znver1',			'ZEN',				'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt        sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' sse4a')
+,	('epyc',				'znver2',			'ZEN2',				'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt        sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' sse4a')
+,	('epyc7xx3',			'znver3',			'ZEN3',				'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' sse4a ' ||
+		' vpclmulqdq')
+,	('epyc9xx4',			'znver4',			'ZEN4',				'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' sse4a' ||
+		' avx512f avx512dq avx512cd avx512bw avx512vl avx512vbmi avx512_bf16 avx512_bitalg avx512_vbmi2 avx512_vnni avx512_vpopcntdq avx512ifma ' ||
+		' vpclmulqdq')
+,	('epyc9xx5',			'znver5',			'ZEN5',				'aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 ssse3' ||
+		' sse4a' ||
+		' avx512f avx512dq avx512cd avx512bw avx512vl avx512vbmi avx512_bf16 avx512_bitalg avx512_vbmi2 avx512_vnni avx512_vpopcntdq avx512ifma ' ||
+		' vpclmulqdq avx512_vp2intersect avx_vnni')
+;
+
+\! echo "managed hosts"
+insert into hosts (mgmt_device_id, ipmi_device_id, group_id, type_id, main_profile) values
+	-- as1014
+	(device_id('actor'), device_id('actor-bmc'), host_group_id('core'), host_type_id('epyc7xx3'), 'dcg/hosts/actor')
+,	(device_id('baker'), device_id('baker-sc-bmc'), host_group_id('core'), host_type_id('epyc7xx3'), 'dcg/hosts/baker')
+,	(device_id('canteen'), device_id('canteen-bmc'), host_group_id('core'), host_type_id('epyc7xx3'), 'dcg/hosts/canteen')
+,	(device_id('diver'), device_id('diver-bmc'), host_group_id('core'), host_type_id('epyc7xx3'), 'dcg/hosts/diver')
+
+,	(device_id('alien1'), NULL, host_group_id('alien'), host_type_id('ryzen'), 'dcg/core/x11/amdgpu')
+,	(device_id('alien2'), NULL, host_group_id('alien'), host_type_id('ryzen'), 'dcg/core/x11/nvidia')
+,	(device_id('sm-wkst-1'), device_id('sm-wkst-1-bmc'), host_group_id('sc26'), host_type_id('sapphirerapids-ws'), 'dcg/core/x11/nvidia')
+
+,	(device_id('as4124g-1-nrl'), device_id('as4124g-1-nrl-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('as1014-1-nrl'), device_id('as1014-1-nrl-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('liqid-00'), device_id('liqid-00-bmc'), host_group_id('liqid-io'), host_type_id('epyc'), 'dcg/core/lustre')
+,	(device_id('liqid-01'), device_id('liqid-01-bmc'), host_group_id('liqid-io'), host_type_id('epyc'), 'dcg/core/lustre')
+,	(device_id('liqid-02'), device_id('liqid-02-bmc'), host_group_id('liqid-io'), host_type_id('epyc'), 'dcg/core/lustre')
+,	(device_id('dell100g1'), device_id('dell100g1-bmc'), host_group_id('dell100g'), host_type_id('skylake'), 'dcg/core')
+,	(device_id('dell100g2'), device_id('dell100g2-bmc'), host_group_id('dell100g'), host_type_id('skylake'), 'dcg/core')
+,	(device_id('dell100g5'), device_id('dell100g5-bmc'), host_group_id('dell100g'), host_type_id('skylake'), 'dcg/core')
+
+,	(device_id('starlight-nrl-00'), device_id('starlight-nrl-00-bmc'), host_group_id('starlight-asus'), host_type_id('sandybridge'), 'dcg/core')
+,	(device_id('starlight-nrl-02'), device_id('starlight-nrl-02-bmc'), host_group_id('starlight-asus'), host_type_id('sandybridge'), 'dcg/core')
+,	(device_id('as4124g-1-chi'), device_id('as4124g-1-chi-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('as1014-1-chi'), device_id('as1014-1-chi-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('dell100g3'), device_id('dell100g3-bmc'), host_group_id('dell100g'), host_type_id('skylake'), 'dcg/core')
+,	(device_id('dell100g4'), device_id('dell100g4-bmc'), host_group_id('dell100g'), host_type_id('skylake'), 'dcg/core')
+,	(device_id('gen5-3-sc'), device_id('gen5-3-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('gen5-2-sc'), device_id('gen5-2-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+
+,	(device_id('as4124g-1-mcln'), device_id('as4124g-1-mcln-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('as1014-1-mcln'), device_id('as1014-1-mcln-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('gen5-6-sc'), device_id('gen5-6-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('asg1115-1-sc'), device_id('asg1115-1-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('asg1115-2-sc'), device_id('asg1115-2-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('as1115cs-3-sc'), device_id('as1115cs-3-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx5'), 'dcg/core/morn')
+
+,	(device_id('as1014-1-brk'), device_id('as1014-1-brk-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+,	(device_id('tm-1-brk'), device_id('tm-1-brk-bmc'), host_group_id('morn'), host_type_id('epyc'), 'dcg/core/morn')
+
+,	(device_id('as1014-sc'), device_id('as1014-sc-bmc'), host_group_id('sc26'), host_type_id('epyc7xx3'), 'dcg/core/morn')
+,	(device_id('gen5-9-sc'), device_id('gen5-9-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('gen5-8-sc'), device_id('gen5-8-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('gen5-7-sc'), device_id('gen5-7-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('gen5-1-sc'), device_id('gen5-1-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('gen5-0-sc'), device_id('gen5-0-sc-bmc'), host_group_id('sc26'), host_type_id('epyc9xx4'), 'dcg/core/morn')
+,	(device_id('wkst-2-sc'), device_id('wkst-2-sc-bmc'), host_group_id('sc26'), host_type_id('sapphirerapids-ws'), 'dcg/core/x11/nvidia')
+,	(device_id('wkst-3-sc'), device_id('wkst-3-sc-bmc'), host_group_id('sc26'), host_type_id('sapphirerapids-ws'), 'dcg/core/x11/nvidia')
+
+,	(device_id('chonk'), device_id('chonk-bmc'), host_group_id('sc26'), NULL, 'dcg2:chonk')
+;
+
+update hosts set location_id = location_id('NRL - Washington, DC')
+	where hosts.group_id is null;
+update host_groups set location_id = location_id('NRL - Washington, DC')
+	where host_groups.name <> 'starlight-asus';
+update host_groups set location_id = location_id('StarLight - Chicago, IL')
+	where host_groups.name = 'starlight-asus';
+update hosts set location_id = location_id('StarLight - Chicago, IL')
+	where hosts.mgmt_device_id in (
+		device_id('dell100g3')
+	,	device_id('dell100g4')
+	,	device_id('as1014-1-chi')
+	,	device_id('as4124g-1-chi')
+	,	device_id('gen5-3-sc')
+	,	device_id('gen5-2-sc')
+);
+update hosts set location_id = location_id('ESNet - Berkeley, CA')
+	where hosts.mgmt_device_id in (
+		device_id('as1014-1-brk')
+	,	device_id('tm-1-brk')
+);
+update hosts set location_id = location_id('ESNet - McLean, VA')
+	where hosts.mgmt_device_id in (
+		device_id('as4124g-1-mcln')
+	,	device_id('as1014-1-mcln')
+	,	device_id('gen5-6-sc')
+	,	device_id('asg1115-1-sc')
+	,	device_id('asg1115-2-sc')
+	,	device_id('as1115cs-3-sc')
+);
+update hosts set location_id = location_id('SC26 - Chicago, IL')
+	where hosts.mgmt_device_id in (
+		device_id('as1014-sc')
+	,	device_id('gen5-9-sc')
+	,	device_id('gen5-8-sc')
+	,	device_id('gen5-7-sc')
+	,	device_id('gen5-1-sc')
+	,	device_id('gen5-0-sc')
+	,	device_id('wkst-2-sc')
+	,	device_id('wkst-3-sc')
+);
+
+
+\! echo "data hostports"
+insert into hostports (host_id, interface, speed) values
+	(host_id('alien1'),			'enp66s0', 100000000000)
+,	(host_id('alien2'),			'enp66s0', 100000000000)
+
+,	(host_id('liqid-00'),		'eno1np0', 100000000000)
+,	(host_id('liqid-01'),		'eno1np0', 100000000000)
+,	(host_id('liqid-02'),		'eno1np0', 100000000000)
+
+,	(host_id('dell100g1'),		'enp179s0np0', 100000000000)
+,	(host_id('dell100g2'),		'enp179s0np0', 100000000000)
+,	(host_id('dell100g2'),		'eno2', 10000000000) -- 10Gbit
+,	(host_id('dell100g2'),		'eno3', 10000000000) -- 10Gbit
+,	(host_id('dell100g3'),		'enp101s0np0', 100000000000)
+,	(host_id('dell100g3'),		'eno2', 10000000000) -- 10Gbit
+,	(host_id('dell100g3'),		'eno3', 10000000000) -- 10Gbit
+,	(host_id('dell100g3'),		'enp179s0np0', 100000000000)
+,	(host_id('dell100g4'),		'enp101s0np0', 100000000000)
+,	(host_id('dell100g4'),		'enp179s0np0', 100000000000)
+,	(host_id('dell100g5'),		'enp179s0np0', 100000000000)
+
+,	(host_id('as1014-1-nrl'),	'enp1s0f0np0', 10000000000) -- 10Gbit
+,	(host_id('as1014-1-nrl'),	'enp1s0f1np1', 100000000000)
+,	(host_id('as1014-1-nrl'),	'enp129s0f0np0', 10000000000) -- 10Gbit
+,	(host_id('as1014-1-nrl'),	'enp129s0f1np1', 100000000000)
+
+,	(host_id('as1014-1-chi'),	'enp1s0f0np0', NULL)
+,	(host_id('as1014-1-chi'),	'enp1s0f1np1', 100000000000)
+,	(host_id('as1014-1-chi'),	'enp129s0f0np0', NULL)
+,	(host_id('as1014-1-chi'),	'enp129s0f1np1', 100000000000)
+
+,	(host_id('as4124g-1-chi'),	'enp225s0f0np0', 200000000000)
+,	(host_id('as4124g-1-chi'),	'enp225s0f1np1', 100000000000)
+,	(host_id('as4124g-1-chi'),	'enp97s0f0np0', 200000000000)
+,	(host_id('as4124g-1-chi'),	'enp97s0f1np1', 100000000000)
+
+,	(host_id('starlight-nrl-00'),	'enp2s0np0', 100000000000)
+,	(host_id('starlight-nrl-02'),	'enp2s0np0', 100000000000)
+
+,	(host_id('as1014-1-brk'),	'enp129s0f0np0', 100000000000)
+,	(host_id('as1014-1-brk'),	'enp129s0f1np1', 100000000000)
+,	(host_id('as1014-1-brk'),	'enp1s0f0np0', 100000000000)
+,	(host_id('as1014-1-brk'),	'enp1s0f1np1', 100000000000)
+,	(host_id('as1014-1-brk'),	'enp65s0f0np0', 200000000000)
+,	(host_id('as1014-1-brk'),	'enp65s0f1np1', 100000000000)
+
+,	(host_id('tm-1-brk'),		'enp193s0f0np0', 200000000000)
+,	(host_id('tm-1-brk'),		'enp193s0f1np1', 100000000000)
+,	(host_id('tm-1-brk'),		'enp33s0f0np0', 200000000000)
+,	(host_id('tm-1-brk'),		'enp33s0f1np1', 100000000000)
+
+,	(host_id('as1014-1-mcln'),	'enp65s0np0', 200000000000)
+,	(host_id('as1014-1-mcln'),	'enp1s0f0np0', 200000000000)
+,	(host_id('as1014-1-mcln'),	'enp1s0f1np1', 100000000000)
+,	(host_id('as1014-1-mcln'),	'enp129s0f0np0', 200000000000)
+,	(host_id('as1014-1-mcln'),	'enp129s0f1np1', 100000000000)
+
+,	(host_id('asg1115-1-sc'),	'enp137s0np0', 400000000000)
+,	(host_id('asg1115-1-sc'),	'enp73s0np0', 400000000000)
+,	(host_id('asg1115-2-sc'),	'enp137s0np0', 400000000000)
+,	(host_id('asg1115-2-sc'),	'enp73s0np0', 400000000000)
+
+,	(host_id('as1115cs-3-sc'),	'ens1np0', 400000000000)
+,	(host_id('as1115cs-3-sc'),	'ens3np0', 400000000000)
+
+,	(host_id('as1014-sc'),		'enp1s0f0np0', 100000000000)
+,	(host_id('as1014-sc'),		'enp129s0f1np1', 100000000000)
+
+,	(host_id('gen5-0-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-0-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-1-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-1-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-2-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-2-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-3-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-3-sc'),		'enp73s0np0', 400000000000)
+
+,	(host_id('gen5-6-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-6-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-7-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-7-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-8-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-8-sc'),		'enp73s0np0', 400000000000)
+,	(host_id('gen5-9-sc'),		'enp137s0np0', 400000000000)
+,	(host_id('gen5-9-sc'),		'enp73s0np0', 400000000000)
+
+-- ,	(host_id('wkst-2-sc'),		'ens8191f0np0', 100000000000)
+,	(host_id('wkst-2-sc'),		'ens8191f1np1', 100000000000)
+-- ,	(host_id('wkst-3-sc'),		'ens8191f0np0', 100000000000)
+,	(host_id('wkst-3-sc'),		'ens8191f1np1', 100000000000)
+
+,	(host_id('chonk'),			'enP1p3s0f0np0', 400000000000)
+,	(host_id('chonk'),			'enP1p3s0f1np1', 400000000000)
+,	(host_id('chonk'),			'enP4s4np0', 400000000000)
+
+,	(host_id('as4124g-1-mcln'),	'enp65s0f0np0', 200000000000)
+,	(host_id('as4124g-1-mcln'),	'enp65s0f1np1', 100000000000)
+-- ,	(host_id('as4124g-1-mcln'),	'enp97s0f0np0', 200000000000) -- down
+,	(host_id('as4124g-1-mcln'),	'enp97s0f1np1', 100000000000)
+,	(host_id('as4124g-1-mcln'),	'enp193s0f0np0', 100000000000)
+,	(host_id('as4124g-1-mcln'),	'enp193s0f1np1', 100000000000)
+,	(host_id('as4124g-1-mcln'),	'enp225s0f0np0', 100000000000)
+,	(host_id('as4124g-1-mcln'),	'enp225s0f1np1', 100000000000)
+
+,	(host_id('as4124g-1-nrl'),	'enp193s0f1np1', 100000000000)
+,	(host_id('as4124g-1-nrl'),	'enp225s0f1np1', 100000000000)
+,	(host_id('as4124g-1-nrl'),	'enp37s0f1np1', 100000000000)
+,	(host_id('as4124g-1-nrl'),	'enp65s0f1np1', 100000000000)
+
+-- ,	(host_id('actor'),		'enp1s0f0np0', 200000000000)
+-- ,	(host_id('actor'),		'enp1s0f1np1', 200000000000)
+-- ,	(host_id('actor'),		'enp129s0f0np0', 200000000000)
+-- ,	(host_id('actor'),		'enp129s0f1np1', 200000000000)
+-- ,	(host_id('baker'),		'enp1s0f0np0', 200000000000)
+-- ,	(host_id('baker'),		'enp1s0f1np1', 200000000000)
+-- ,	(host_id('baker'),		'enp129s0f0np0', 200000000000)
+-- ,	(host_id('baker'),		'enp129s0f1np1', 200000000000)
+-- ,	(host_id('canteen'),	'enp1s0f0np0', 200000000000)
+-- ,	(host_id('canteen'),	'enp1s0f1np1', 200000000000)
+-- ,	(host_id('canteen'),	'enp129s0f0np0', 200000000000)
+-- ,	(host_id('canteen'),	'enp129s0f1np1', 200000000000)
+-- ,	(host_id('diver'),		'enp1s0f0np0', 200000000000)
+-- ,	(host_id('diver'),		'enp1s0f1np1', 200000000000)
+-- ,	(host_id('diver'),		'enp129s0f0np0', 200000000000)
+-- ,	(host_id('diver'),		'enp129s0f1np1', 200000000000)
+;
+
+\! echo "foreign hosts"
+insert into hosts (mgmt_device_id, location_id) values
+	(device_id('SL-spark-a'),  location_id('SC26 - Chicago, IL'))       -- iCAIR SC26
+,	(device_id('SL-spark-b'),  location_id('SC26 - Chicago, IL'))       -- iCAIR SC26
+;
+
+\! echo "foreign hostports"
+insert into hostports (host_id, interface, speed) values
+	(host_id('SL-spark-a'), 'enP2p1s0f0np0', 200000000000)
+,	(host_id('SL-spark-b'), 'enP2p1s0f0np0', 200000000000)
+;
+
+\! echo "switch_types"
+insert into switch_types (vendor, model) values
+	('arista', '7010t')
+,	('arista', '7280cr3')
+,	('arista', '7280qr')
+,	('arista', '7050')
+,	('arista', '7060')
+,	('arista', '7060x6')
+,	('arista', '7280r4k')
+,	('juniper', 'qfx10002')
+,	('nvidia', 'sn4700')
+,	('edgecore', 'sonic')
+,	('dell', 'z9100')
+,	('dell', 'z9432')
+,	('dell', 'z9664')
+,	('ciena', '8190')
+,	('cisco', '')
+,	('dlink', '')
+,	('linux', '')
+,	('nokia', '')
+;
+
+\! echo "switches"
+
+\! echo "	managed"
+-- managed switches
+insert into switches (mgmt_device_id, type_id, default_speed, location_id) values
+	(device_id('arista-7280qr-nrl'),	switch_type_id('arista', '7280qr'),		100000000000, location_id('NRL - Washington, DC'))
+,	(device_id('arista-7280qr-sl'),		switch_type_id('arista', '7280qr'),		100000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('arista-7060-nrl'),		switch_type_id('arista', '7060'),		100000000000, location_id('NRL - Washington, DC'))
+,	(device_id('arista-7060-sl'),		switch_type_id('arista', '7060'),		100000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('arista-7050-nrl'),		switch_type_id('arista', '7050'),		100000000000, location_id('NRL - Washington, DC'))
+,	(device_id('arista-7050-chi'),		switch_type_id('arista', '7050'),		100000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('arista-7050-brk'),		switch_type_id('arista', '7050'),		100000000000, location_id('ESNet - Berkeley, CA'))
+,	(device_id('arista-7050-mcln'),		switch_type_id('arista', '7050'),		100000000000, location_id('ESNet - McLean, VA'))
+,	(device_id('nvidia-sn4700-mcln'),	switch_type_id('nvidia', 'sn4700'),		400000000000, location_id('ESNet - McLean, VA'))
+,	(device_id('juniper-qfx10002-nrl'),	switch_type_id('juniper', 'qfx10002'),	100000000000, location_id('NRL - Washington, DC'))
+
+,	(device_id('arista-7060x6-sc26-1'),	switch_type_id('arista', '7060x6'),		800000000000, location_id('SC26 - Chicago, IL'))
+,	(device_id('arista-7060x6-sc26-2'),	switch_type_id('arista', '7060x6'),		800000000000, location_id('ESNet - McLean, VA'))
+;
+
+\! echo "	foreign"
+insert into switches (mgmt_device_id, type_id, default_speed, location_id) values
+	(device_id('ptxn-rsch1'),			switch_type_id('cisco', ''),			100000000000, location_id('RiverTech MAX - College Park, MD'))
+
+,	(device_id('lbnl59-tb-as9716-32d-1'), switch_type_id('edgecore', 'sonic'),	400000000000, location_id('ESNet - Berkeley, CA'))
+,	(device_id('lbnl59-tb-as9736-64d-1'), switch_type_id('edgecore', 'sonic'),	400000000000, location_id('ESNet - Berkeley, CA'))
+,	(device_id('star-tb-as9716-32d-1'),	switch_type_id('edgecore', 'sonic'),	400000000000, location_id('ESNet - Chicago, IL'))
+
+,	(device_id('MCLN-8190-CENI'),		switch_type_id('ciena', '8190'),		400000000000, location_id('ESNet - McLean, VA'))
+,	(device_id('STAR-8190-CENI'),		switch_type_id('ciena', '8190'),		400000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('sldell9432'),			switch_type_id('dell', 'z9432'),		400000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('sl-z9664f'),			switch_type_id('dell', 'z9664'),		400000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('Ar400CR3'),				switch_type_id('arista', '7280cr3'),	400000000000, location_id('StarLight - Chicago, IL'))
+,	(device_id('sc26ar800g'),			switch_type_id('arista', '7060x6'),		800000000000, location_id('StarLight - Chicago, IL'))
+
+,	(device_id('star-data-sw'),			switch_type_id('cisco', ''),			800000000000, location_id('SC26 - Chicago, IL'))
+,	(device_id('scn-sw-cela-3'),		switch_type_id('nokia', ''),			400000000000, location_id('SC26 - Chicago, IL'))
+;
+
+\! echo "vlans"
+insert into vlans (id, name, auto_dns) values
+	(66, 'UNUSED', FALSE)
+,	(110, 'LD', FALSE)
+,	(182, 'DCG', FALSE)
+,	(100, 'ICAIR-SC26', FALSE)
+,	(101, 'CMF-SC26', FALSE)
+,	(501, 'DCQNET', FALSE)
+-- iCAIR
+,	(1839, 'ICAIR-DATA-1839', FALSE)
+,	(1840, 'ICAIR-DATA-1840', FALSE)
+,	(1841, 'ICAIR-DATA-1841', FALSE)
+,	(1842, 'ICAIR-DATA-1842', FALSE)
+-- NRL
+,	(1931, 'ALL', TRUE)
+,	(1940, 'CMF-DATA-1940', TRUE)
+,	(1941, 'CMF-DATA-1941', FALSE)
+,	(1942, 'CMF-DATA-1942', FALSE)
+,	(1943, 'CMF-DATA-1943', FALSE)
+,	(1944, 'CMF-DATA-1944', FALSE)
+,	(1945, 'CMF-DATA-1945', TRUE)
+,	(1946, 'CMF-DATA-1946', TRUE)
+,	(1947, 'CMF-DATA-1947', FALSE)
+,	(1948, 'CMF-DATA-1948', FALSE)
+,	(1949, 'CMF-DATA-1949', FALSE)
+,	(1950, 'CMF-DATA-1950', FALSE)
+,	(1951, 'CMF-DATA-1951', FALSE)
+,	(1952, 'CMF-DATA-1952', FALSE)
+,	(1953, 'CMF-DATA-1953', FALSE)
+,	(1954, 'CMF-DATA-1954', FALSE)
+,	(1955, 'CMF-DATA-1955', TRUE)
+,	(1956, 'CMF-DATA-1956', TRUE)
+,	(1957, 'CMF-DATA-1957', FALSE)
+,	(1958, 'CMF-DATA-1958', FALSE)
+,	(1959, 'CMF-DATA-1959', FALSE)
+,	(1960, 'CMF-DATA-1960', FALSE)
+,	(1961, 'CMF-DATA-1961', FALSE)
+,	(1962, 'CMF-DATA-1962', FALSE)
+,	(1963, 'CMF-DATA-1963', FALSE)
+,	(1964, 'CMF-DATA-1964', FALSE)
+,	(1965, 'CMF-DATA-1965', FALSE)
+,	(1966, 'CMF-DATA-1966', FALSE)
+,	(1967, 'CMF-DATA-1967', FALSE)
+,	(1968, 'CMF-DATA-1968', FALSE)
+,	(1969, 'CMF-DATA-1969', FALSE)
+,	(1970, 'CMF-DATA-1970', FALSE)
+,	(1971, 'CMF-DATA-1971', FALSE)
+,	(1972, 'CMF-DATA-1972', FALSE)
+,	(1973, 'CMF-DATA-1973', FALSE)
+,	(1974, 'CMF-DATA-1974', FALSE)
+,	(1975, 'CMF-DATA-1975', FALSE)
+,	(1976, 'CMF-DATA-1976', FALSE)
+,	(1977, 'CMF-DATA-1977', FALSE)
+,	(1978, 'CMF-DATA-1978', FALSE)
+,	(1979, 'CMF-DATA-1979', FALSE)
+,	(1980, 'CMF-DATA-1980', FALSE)
+,	(1981, 'CMF-DATA-1981', FALSE)
+,	(1982, 'CMF-DATA-1982', FALSE)
+,	(1983, 'CMF-DATA-1983', FALSE)
+,	(1995, 'CMF-DATA-1995', FALSE)
+,	(1996, 'CMF-DATA-1996', FALSE)
+,	(1997, 'CMF-DATA-1997', FALSE)
+,	(1998, 'CMF-DATA-1998', FALSE)
+,	(1999, 'LOCAL', FALSE)
+-- SL-SDX
+,	(1625, 'SL-SDX-DATA-1625', FALSE)
+,	(1626, 'SL-SDX-DATA-1626', FALSE)
+,	(1628, 'SL-SDX-DATA-1628', FALSE)
+,	(1629, 'SL-SDX-DATA-1629', FALSE)
+,	(1634, 'SL-SDX-DATA-1634', FALSE)
+,	(1635, 'SL-SDX-DATA-1635', FALSE)
+,	(1636, 'SL-SDX-DATA-1636', FALSE)
+,	(1638, 'SL-SDX-DATA-1638', FALSE)
+,	(1639, 'SL-SDX-DATA-1639', FALSE)
+
+,	(1642, 'SL-SDX-DATA-1642', FALSE)
+,	(1648, 'SL-SDX-DATA-1648', FALSE)
+,	(1649, 'SL-SDX-DATA-1649', FALSE)
+,	(1650, 'SL-SDX-DATA-1650', FALSE)
+,	(1651, 'SL-SDX-DATA-1651', FALSE)
+,	(1652, 'SL-SDX-DATA-1652', FALSE)
+
+,	(2026, 'SL-SDX-DATA-2026', FALSE)
+,	(2035, 'SL-SDX-DATA-2035', FALSE)
+,	(2036, 'SL-SDX-DATA-2036', FALSE)
+,	(2037, 'SL-SDX-DATA-2037', FALSE)
+,	(3211, 'SL-SDX-DATA-3211', FALSE)
+on conflict (id, name) do update set auto_dns = EXCLUDED.auto_dns
+;
+
+\! echo "reservations"
+insert into reservations (mgmt_device_id, reservation) values
+	(device_id('actor'),					11)
+,	(device_id('baker'),					12)
+,	(device_id('canteen'),					13)
+,	(device_id('diver'),					14)
+,	(device_id('as1014-sc'),				20)
+,	(device_id('alien1'),					30)
+,	(device_id('alien2'),					31)
+,	(device_id('chonk'),					50)		-- Chicago - SC26
+,	(device_id('wkst-3-sc'),				58)		-- Chicago - SC26
+,	(device_id('wkst-2-sc'),				59)		-- Chicago - SC26
+,	(device_id('gen5-0-sc'),				60)		-- Chicago - SC26
+,	(device_id('gen5-1-sc'),				61)		-- Chicago - SC26
+,	(device_id('gen5-2-sc'),				62)		-- Chicago
+,	(device_id('gen5-3-sc'),				63)		-- Chicago
+,	(device_id('gen5-6-sc'),				66)		-- McLean
+,	(device_id('gen5-7-sc'),				67)		-- Chicago - SC26
+,	(device_id('gen5-8-sc'),				68)		-- Chicago - SC26
+,	(device_id('gen5-9-sc'),				69)		-- Chicago - SC26
+,	(device_id('starlight-nrl-00'),			81)		-- Chicago
+,	(device_id('starlight-nrl-02'),			83)		-- Chicago
+,	(device_id('dell100g1'),				85)
+,	(device_id('dell100g2'),				86)
+,	(device_id('dell100g3'),				87)		-- Chicago
+,	(device_id('dell100g4'),				88)		-- Chicago
+,	(device_id('dell100g5'),				89)
+,	(device_id('liqid-00'),					90)
+,	(device_id('liqid-01'),					91)
+,	(device_id('liqid-02'),					92)
+,	(device_id('as4124g-1-nrl'),			99)
+,	(device_id('asg1115-1-sc'),				100)	-- McLean
+,	(device_id('asg1115-2-sc'),				101)	-- McLean
+,	(device_id('as1115cs-3-sc'),			102)	-- McLean
+,	(device_id('as1014-1-nrl'),				111)
+,	(device_id('ptxn-rsch1'),				120)	-- College Park
+,	(device_id('arista-7050-chi'),			126)	-- Chicago
+,	(device_id('arista-7280qr-sl'),			127)	-- Chicago
+,	(device_id('arista-7060-sl'),			128)	-- Chicago
+,	(device_id('arista-7280qr-nrl'),		130)
+,	(device_id('arista-7060-nrl'),			132)
+,	(device_id('sldell9432'),				134)	-- Chicago
+,	(device_id('arista-7050-nrl'),			135)
+,	(device_id('Ar400CR3'),					136)	-- Chicago
+,	(device_id('juniper-qfx10002-nrl'),		138)
+,	(device_id('sc26ar800g'),				142)	-- Chicago
+,	(device_id('lbnl59-tb-as9716-32d-1'),	143)	-- Berkeley
+,	(device_id('lbnl59-tb-as9736-64d-1'),	144)	-- Berkeley
+,	(device_id('star-tb-as9716-32d-1'),		146)	-- Chicago
+,	(device_id('MCLN-8190-CENI'),			150)
+-- ,	(device_id('FABRIC'),					151)
+-- ,	(device_id('FABRIC'),					152)
+,	(device_id('STAR-8190-CENI'),			153)
+,	(device_id('as1014-1-mcln'),			154)	-- McLean
+,	(device_id('as4124g-1-mcln'),			155)	-- McLean
+,	(device_id('nvidia-sn4700-mcln'), 		156)	-- McLean
+,	(device_id('arista-7060x6-sc26-1'), 	159)	-- Chicago - SC26
+,	(device_id('arista-7060x6-sc26-2'), 	160)	-- McLean
+,	(device_id('arista-7050-mcln'), 		179)	-- McLean
+,	(device_id('arista-7050-brk'),			180)	-- Berkeley
+,	(device_id('as1014-1-chi'),				197)	-- Chicago
+,	(device_id('as4124g-1-chi'),			198)	-- Chicago
+-- ,	(device_id('scconf-test1'),			202)
+-- ,	(device_id('scconf-test2'),			203)
+-- ,	(device_id('scconf-test3'),			204)
+,	(device_id('as1014-1-brk'),				212)	-- Berkeley
+,	(device_id('tm-1-brk'),					213)	-- Berkeley
+;
+
+-- \! echo "ksvars"
+-- insert into ksvars (mgmt_device_id, var, val) values
+-- ;
+
+commit;

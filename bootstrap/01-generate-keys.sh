@@ -194,6 +194,10 @@ if [[ ! -d ${PKI_HOME} ]] ; then
 	)
 	( cd ${KEYSTORE} && ln -sfn DCG_SW_CA/DCG_SW_CA_11.crt ${PKI_HOME}/DCG_SW_CA_11.crt )
 
+	openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_SW_CA \
+		 -gencrl -out ${DCG_HOME}/pki/DCG_CA/crl.pem
+	openssl crl -in ${PKI_HOME}/DCG_SW_CA/crl.pem -out ${DCG_HOME}/pki/DCG_CA/crl.der -outform der
+
 	### SECURE BOOT
 
 	mkdir -p ${PKI_HOME}/secureboot
@@ -219,6 +223,7 @@ if [[ ! -d ${PKI_HOME} ]] ; then
 			-keyout ${PKI_HOME}/secureboot/DCG_DB.key -subj "${DN}/CN=DCG Secure Boot DB" \
 	)
 	cat ${PKI_HOME}/secureboot/DCG_DB.{crt,key} > ${PKI_HOME}/secureboot/DCG_DB.pem
+
 fi
 
 ## GPG
