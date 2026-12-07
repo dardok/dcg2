@@ -9,3 +9,5 @@
 /srv/nfs(/.*)?                      gen_context(system_u:object_r:nfsd_rw_t,s0)
 /srv/nfs/binpkgs(/.*)?              <<none>>
 /srv/nfs/distfiles(/.*)?            <<none>>
+/srv/nfs/kernels(/.*)?              <<none>>
+/mnt(/.*)?                          <<none>>
