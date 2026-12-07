@@ -6,7 +6,7 @@
 *net-dns/pdns-recursor
 *net-ftp/atftp
 *net-misc/chrony
-*net-misc/kea
+*net-misc/dhcp
 *sys-firmware/ipxe
 *sys-fs/squashfs-tools
 *www-servers/apache

@@ -2,7 +2,7 @@ app-crypt/mit-krb5 openldap
 dev-db/postgresql ldap python uuid xml
 mail-mta/postfix postgres sasl
 net-dns/pdns geoip ldap postgres tools
-net-misc/kea postgres shell
+net-misc/dhcp ldap ssl
 net-nds/openldap -minimal odbc overlays
 sys-firmware/ipxe secureboot uefi uefi64 undi usb
 sys-fs/squashfs-tools zstd
