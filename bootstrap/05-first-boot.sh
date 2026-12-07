@@ -25,6 +25,14 @@ cryptsetup open ${USB_DISK}-part3 keystore <<<${P}
 mkdir -p -m 0 ${KEYSTORE} 
 mount /dev/mapper/keystore ${KEYSTORE}
 
+mkdir -p /usr/share/ssl/certs
+ln -sfn /usr/share/ssl/certs /usr/local/share/ca-certificates
+cp /root/.keystore/pki/DCG_ROOT_CA/DCG_Root_CA_2.crt /usr/share/ssl/certs
+cp /root/.keystore/pki/DCG_ID_CA/DCG_ID_CA_10.crt /usr/share/ssl/certs
+cp /root/.keystore/pki/DCG_SW_CA/DCG_SW_CA_11.crt /usr/share/ssl/certs
+restorecon -Rv /usr/share/ssl/certs
+update-ca-certificates
+
 # setsebool -P systemd_tmpfiles_manage_all on
 # setsebool -P global_ssp on
 # setsebool -P allow_polyinstantiation on
@@ -62,3 +70,54 @@ mkdir -m 0 /data
 systemctl daemon-reload
 systemctl restart local-fs.target
 
+setsebool -P allow_mount_anyfile on
+
+cat > /etc/security/access.conf <<EOF
++:root:LOCAL
++:postgres:LOCAL
++:root:2001:480::/32
++:root:134.207.0.0/16
++:root:192.168.180.0/23
++:@lddevel:ALL
+-:ALL:ALL
+EOF
+
+cp /var/db/repos/dcg2/bootstrap/var/lib/iptables/rules-save /var/lib/iptables/
+systemctl enable --now iptables-restore
+cp /var/db/repos/dcg2/bootstrap/var/lib/ip6tables/rules-save /var/lib/ip6tables/
+systemctl enable --now ip6tables-restore
+
+cat > /etc/unixODBC/odbc.ini <<EOF
+[system]
+Description         = PostgreSQL connection to system database
+Driver              = PostgreSQL
+Database            = system
+Servername          = 127.0.0.1
+UserName            = system
+Password            = system
+Port                = 5432
+Protocol            = 13.0
+ReadOnly            = Yes
+RowVersioning       = No
+ShowSystemTables    = No
+ConnSettings        =
+EOF
+
+cat > /etc/unixODBC/odbcinst.ini <<EOF
+[PostgreSQL]
+Description = ODBC for PostgreSQL
+Driver = /usr/lib64/psqlodbcw.so
+EOF
+
+mkdir -p /var/lib/openldap-data/{pcache,kerberos}
+
+PKI_HOME=/root/.keystore/pki
+
+env SAN="DNS.1:ldap.largedata.net,DNS.2:localhost,IP:127.0.0.1" \
+openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_SW_CA \
+	-days 3650 -batch -out /etc/openldap/certs/server.crt -extensions dcg_sw_cert \
+	-quiet -infiles <(
+	openssl req -new -utf8 -config ${PKI_HOME}/openssl.cnf \
+		-nodes -newkey rsa:4096 -sha384 -quiet \
+		-keyout /etc/openldap/certs/server.key -subj "${DN}/CN=ldap" \
+)

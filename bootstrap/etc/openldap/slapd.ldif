@@ -34,7 +34,7 @@ olcAuthzPolicy: none
 olcAuthzRegexp: "gidNumber=0\+uidNumber=0,cn=peercred,cn=external,cn=auth" "cn=config"
 olcTLSCertificateFile: /etc/openldap/certs/server.crt
 olcTLSCertificateKeyFile: /etc/openldap/certs/server.key
-olcTLSCACertificateFile: /etc/ssl/certs/DCG_Root_CA_2.crt
+olcTLSCACertificateFile: /etc/ssl/certs/DCG_Root_CA_2.pem
 olcTLSVerifyClient: try
 olcTLSCipherSuite: HIGH:MEDIUM:+TLSv1.2:+TLSv1.3
 olcTLSProtocolMin: 3.1
@@ -212,7 +212,8 @@ objectClass: olcMdbConfig
 olcSuffix: cn=kerberos,dc=largedata,dc=net
 olcSubordinate: TRUE
 olcRootDN: cn=kerberos-admin,cn=kerberos,dc=largedata,dc=net
-olcRootPW: {SSHA}QOjVh3QquIwXCUt7EXME65tQtop2rmUe
+olcRootPW: {SSHA}x
+olcDbIndex: krbPrincipalName eq,pres,sub
 olcDbDirectory: /var/lib/openldap-data/kerberos
 olcDbMaxSize: 1073741824
 olcDbMaxReaders: 128

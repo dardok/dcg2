@@ -8,4 +8,5 @@
 *net-misc/chrony
 *net-misc/kea
 *sys-firmware/ipxe
+*sys-fs/squashfs-tools
 *www-servers/apache

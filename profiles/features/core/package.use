@@ -5,3 +5,4 @@ net-dns/pdns geoip ldap postgres tools
 net-misc/kea postgres shell
 net-nds/openldap -minimal odbc overlays
 sys-firmware/ipxe secureboot uefi uefi64 undi usb
+sys-fs/squashfs-tools zstd

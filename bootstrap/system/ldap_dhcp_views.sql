@@ -156,7 +156,7 @@ create materialized view _ldap_dhcp_attr_mappings (id, oc_map_id, name,
 	select nextval('_ldap_dhcp_attr_mappings_id_seq')::integer,
 		_ldap_dhcp_oc_mappings_id('organizationalUnit'),
 		'ou',
-		'distinct(''dhcp'')',
+		'''dhcp''',
 		'domains',
 		NULL
 
