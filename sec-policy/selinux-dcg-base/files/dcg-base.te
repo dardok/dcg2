@@ -66,7 +66,7 @@ udev_read_runtime_files(fsadm_t)
 fs_list_tmpfs(getty_t)
 
 #============= gssd_t ==============
-allow gssd_t kadmind_tmp_t:file { open, lock, getattr };
+allow gssd_t kadmind_tmp_t:file { open lock getattr };
 allow gssd_t nfsd_fs_t:lnk_file read;
 fs_search_nfsd_fs(gssd_t) # nfs
 
