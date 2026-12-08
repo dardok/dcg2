@@ -8,14 +8,17 @@ require {
 	type getty_t;
 	type git_exec_t;
 	type gpg_runtime_t;
+	type gssd_t;
 	type hi_reserved_port_t;
 	type httpd_t;
 	type httpd_sys_script_t;
 	type initrc_t;
 	type kadmind_t;
+	type kadmind_tmp_t;
 	type krb5kdc_t;
 	type local_login_t;
 	type lvm_t;
+	type nfsd_fs_t;
 	type ntpd_t;
 	type portage_conf_t;
 	type portage_fetch_t;
@@ -62,6 +65,11 @@ udev_read_runtime_files(fsadm_t)
 #============= getty_t ==============
 fs_list_tmpfs(getty_t)
 
+#============= gssd_t ==============
+allow gssd_t kadmind_tmp_t:file { open, lock, getattr };
+allow gssd_t nfsd_fs_t:lnk_file read;
+fs_search_nfsd_fs(gssd_t) # nfs
+
 #============= httpd_t ==============
 allow httpd_t git_exec_t:file { execute execute_no_trans getattr map open read };
 corenet_tcp_connect_postgresql_port(httpd_sys_script_t)
@@ -97,6 +105,7 @@ allow portage_fetch_t user_runtime_t:sock_file { create getattr setattr write un
 allow portage_fetch_t var_lock_t:file read;
 init_search_units(portage_fetch_t)
 rpc_manage_nfs_rw_content(portage_fetch_t)
+fs_getattr_nfs(portage_t)
 userdom_rw_user_runtime_dirs(portage_fetch_t)
 
 #============= portage_t ==============
