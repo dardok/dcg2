@@ -5,6 +5,7 @@
 *net-dns/pdns
 *net-dns/pdns-recursor
 *net-ftp/atftp
+*net-fs/openafs
 *net-misc/chrony
 *net-misc/dhcp
 *sys-firmware/ipxe
