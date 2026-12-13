@@ -121,3 +121,32 @@ openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_SW_CA \
 		-nodes -newkey rsa:4096 -sha384 -quiet \
 		-keyout /etc/openldap/certs/server.key -subj "${DN}/CN=ldap" \
 )
+
+
+env SAN="DNS.1:ldap.largedata.net,DNS.2:localhost,IP:127.0.0.1" \
+openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_SW_CA \
+	-days 3650 -batch -out /etc/openldap/certs/server.crt -extensions dcg_sw_cert \
+	-quiet -infiles <(
+	openssl req -new -utf8 -config ${PKI_HOME}/openssl.cnf \
+		-nodes -newkey rsa:4096 -sha384 -quiet \
+		-keyout /etc/openldap/certs/server.key -subj "${DN}/CN=ldap" \
+)
+
+env SAN="email:ldap@largedata.net" \
+openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_ID_CA \
+	-days 3650 -batch -out /etc/openldap/certs/client.crt -extensions dcg_id_cert \
+	-quiet -infiles <(
+	openssl req -new -utf8 -config ${PKI_HOME}/openssl.cnf \
+		-nodes -newkey rsa:4096 -sha384 -quiet \
+		-keyout /etc/openldap/certs/client.key -subj "${DN}/CN=ldap-client" \
+)
+
+
+env SAN="DNS.1:system-db.largedata.net,DNS.2:localhost,IP:127.0.0.1" \
+openssl ca -config ${PKI_HOME}/openssl.cnf -name DCG_SW_CA \
+	-days 3650 -batch -out /etc/postgresql-18/server.crt -extensions dcg_sw_cert \
+	-quiet -infiles <(
+	openssl req -new -utf8 -config ${PKI_HOME}/openssl.cnf \
+		-nodes -newkey rsa:4096 -sha384 -quiet \
+		-keyout /etc/postgresql-18/server.key -subj "${DN}/CN=system-db" \
+)

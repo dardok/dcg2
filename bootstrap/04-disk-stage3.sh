@@ -200,48 +200,38 @@ semanage fcontext -a -t etc_t /etc/security/faillock.conf
 
 cat > /etc/pam.d/system-auth <<EOF
 #%PAM-1.0
+auth        required      pam_env.so
+auth        optional      pam_group.so
+auth        sufficient    pam_unix.so nullok try_first_pass
+auth        requisite     pam_succeed_if.so uid >= 1000 quiet
+auth        [success=ok default=1] pam_sss.so use_first_pass
+#auth        [default=done]  pam_afs_session.so ignore_root nopag
+auth        required      pam_deny.so
 
-# --- AUTH ---
-auth      required      pam_env.so
-auth      required      pam_faillock.so preauth silent
-auth      [success=3 default=ignore] pam_krb5.so ignore_root try_first_pass
-auth      [success=3 default=ignore] pam_unix.so nullok try_first_pass
-auth      [default=3]   pam_succeed_if.so uid >= 1000 quiet_success
-auth      [success=1 default=2] pam_sss.so use_first_pass
-#auth      optional      pam_afs_session.so ignore_root nopag
-auth      sufficient    pam_group.so
-auth      [default=die] pam_faillock.so authfail
-auth      required      pam_deny.so
+account     required      pam_access.so
+account     required      pam_unix.so broken_shadow
+account     sufficient    pam_localuser.so
+account     sufficient    pam_succeed_if.so uid < 1000 quiet
+account     [default=bad success=ok user_unknown=ignore] pam_sss.so
+account     required      pam_permit.so
 
-# --- ACCOUNT ---
-account   required      pam_faillock.so
-account   [success=1 default=ignore] pam_krb5.so ignore_root
-account   required      pam_unix.so broken_shadow
-account   sufficient    pam_localuser.so
-account   sufficient    pam_usertype.so issystem
-account   [default=bad success=ok user_unknown=ignore] pam_sss.so
-account   required      pam_permit.so
+password    required      pam_passwdqc.so min=disabled,12,8,6,5 max=40 passphrase=3 match=4 similar=deny random=42 enforce=everyone retry=3
+password    sufficient    pam_unix.so sha512 shadow nullok try_first_pass use_authtok
+password    sufficient    pam_sss.so use_authtok
+password    required      pam_deny.so
 
-# --- PASSWORD ---
-password  required      pam_passwdqc.so min=disabled,12,8,6,5 max=40 passphrase=3 match=4 similar=deny random=42 enforce=everyone retry=3
-password  [success=1 default=ignore] pam_krb5.so ignore_root try_first_pass
-password  sufficient    pam_unix.so yescrypt shadow nullok try_first_pass use_authtok
-password  sufficient    pam_sss.so use_authtok
-password  required      pam_deny.so
-
-# --- SESSION ---
-session   optional      pam_keyinit.so revoke
-session   required      pam_limits.so
-session   required      pam_env.so
-session   optional      pam_krb5.so ignore_root
-session   required      pam_unix.so
-session   optional      pam_sss.so
-#session   optional      pam_afs_session.so ignore_root nopag
+session     optional      pam_keyinit.so revoke
+session     required      pam_limits.so
+session     required      pam_unix.so
+session     optional      pam_sss.so
+#session     optional      pam_afs_session.so ignore_root nopag
+session     required      pam_loginuid.so
+-session    optional      pam_systemd.so
 EOF
 
 cat > /etc/audit/rules.d/10-base-config.rules  <<EOF
 -D
--b 8192
+-b 65536
 --backlog_wait_time 0
 -f 1
 EOF
@@ -326,7 +316,6 @@ gpgconf --homedir /etc/portage/gnupg --kill all
 gpgconf --homedir /root/.keystore/gpg --kill all
 
 rm -fr /etc/resolv.conf
-
 EOC
 
 # !!!!!!!!!!!!!!!!!!!!!!!

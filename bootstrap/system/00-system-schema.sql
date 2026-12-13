@@ -104,9 +104,9 @@ create table devices (
 	group_id integer references device_groups(id),
 	unique (name, ip)
 );
-
 create unique index devices_name_ip on devices (name, ip);
-create index devices_lower_name_idx on devices (lower(name));
+create index devices_ip_idx on devices using gist (ip inet_ops);
+create index devices_lower_name_idx on devices (lower(name) varchar_pattern_ops);
 create index devices_upper_ethernet_mac_idx on devices (upper('ethernet ' || cast(mac as text)));
 create index devices_mac_is_not_null_idx on devices ((mac is not null));
 create index devices_ip_is_not_null_idx on devices ((ip is not null));

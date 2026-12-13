@@ -92,6 +92,10 @@ create or replace view _dns_cname_records (zone, ttl, mx_priority, host, data) a
 	from aliases;
 
 create or replace view _dns_services (name, priority, weight, port, target) as
+	select '_tcp', 0, 0, 53, name from name_servers
+	union all
+	select '_udp', 0, 0, 53, name from name_servers
+	union all
 	select '_ldap._tcp', 0, 0, 389, name from ldap_servers
 	union all
 	select '_kerberos._udp', 0, 0, 88, name from krb_servers
@@ -293,68 +297,81 @@ referencing new table as newtbl for each statement
 execute procedure _update_serialno_on_aliases();
 
 -- NEW VIEWS FOR PowerDNS
-CREATE OR REPLACE VIEW pdns_domains AS
-SELECT 
-    ROW_NUMBER() OVER (ORDER BY zone) AS id,
-    zone AS name,
-    NULL::varchar AS master,
-    NULL::integer AS last_check,
-    'NATIVE' AS type,
-    serial AS notified_serial,
-    NULL::varchar AS account,
-    NULL::text AS options,
-    NULL::text AS catalog
-FROM dns_authority WHERE type = 'SOA';
+create or replace view pdns_domains as
+select 
+	row_number() over (order by zone) as id,
+	zone as name,
+	null::varchar as master,
+	null::integer as last_check,
+	'NATIVE' as type,
+	serial as notified_serial,
+	null::varchar as account,
+	null::text as options,
+	null::text as catalog
+from dns_authority where type = 'SOA';
 
-CREATE OR REPLACE VIEW pdns_records AS
-WITH ranked_rows AS (
-    SELECT
-        ROW_NUMBER() OVER (ORDER BY 1) as id,
-        *
-    FROM dns_allnodes
+create or replace view pdns_records as
+with ranked_rows as (
+	select
+		row_number() over (order by 1) as id,
+		*
+	from dns_allnodes
 )
-SELECT 
-    id,
-    (SELECT id FROM pdns_domains WHERE name = zone) AS domain_id,
-    CASE
-        WHEN type IN ('SOA', 'NS', 'MX') THEN zone
-        WHEN type IN ('A', 'PTR', 'CNAME', 'SRV') THEN
-            host || '.' || zone
-        ELSE host
-    END AS name,
-    type,
-    CASE
-        WHEN type = 'SOA' THEN 
-            primary_ns || ' ' || 
-            resp_contact || ' ' || 
-            serial || ' ' || 
-            refresh || ' ' || 
-            retry || ' ' || 
-            expire || ' ' || 
-            minimum
-        WHEN type IN ('MX', 'CNAME') THEN
-            data || '.' || zone
-        WHEN type = 'SRV' THEN
-            substring(data from position(' ' in data) + 1) || '.' || zone
-        WHEN type IN ('NS', 'PTR') THEN
-            rtrim(data, '.') 
-        ELSE data
-    END AS content,
-    ttl,
-    CASE
-        WHEN type = 'MX' THEN mx_priority
-        WHEN type = 'SRV' THEN CAST(split_part(data, ' ', 1) AS INTEGER)
-    END AS prio,
-    false AS disabled,
-    NULL::varchar AS ordername,
-    true AS auth,
-    '(0, ' || id || ')' AS ctid
-FROM ranked_rows;
+select 
+	id,
+	(select id from pdns_domains where name = zone) as domain_id,
+	case
+		when type in ('SOA', 'NS', 'MX') then zone
+		when type in ('A', 'PTR', 'CNAME', 'SRV') then
+			host || '.' || zone
+		else host
+	end as name,
+	type,
+	case
+		when type = 'SOA' then
+			primary_ns || ' ' ||
+			resp_contact || ' ' ||
+			serial || ' ' ||
+			refresh || ' ' ||
+			retry || ' ' ||
+			expire || ' ' ||
+			minimum
+		when type in ('MX', 'CNAME') then
+			data || '.' || zone
+		when type = 'SRV' then
+			substring(data from position(' ' in data) + 1) || '.' || zone
+		when type in ('NS', 'PTR') then
+			rtrim(data, '.') 
+		else data
+	end as content,
+	ttl,
+	case
+		when type = 'MX' then mx_priority
+		when type = 'SRV' then cast(split_part(data, ' ', 1) as integer)
+	end as prio,
+	false as disabled,
+	case
+		when type in ('SOA', 'NS', 'MX') then ''::varchar
+		when ranked_rows.host is null or ranked_rows.host = '' then ''::varchar
+		else lower(
+			array_to_string(
+				ARRAY(
+					select elem
+					from unnest(string_to_array(ranked_rows.host, '.')) with ordinality as t(elem, ord)
+					order by ord desc
+				),
+				' '
+			)
+		)::varchar
+	end collate "C" as ordername,
+	true as auth,
+	'(0, ' || id || ')' as ctid
+from ranked_rows;
 
-CREATE OR REPLACE RULE ignore_pdns_records_insert AS
-ON INSERT TO pdns_records
-DO INSTEAD NOTHING;
+create or replace rule ignore_pdns_records_insert as
+on insert to pdns_records
+do instead nothing;
 
-CREATE OR REPLACE RULE ignore_pdns_records_update AS
-ON UPDATE TO pdns_records
-DO INSTEAD NOTHING;
+create or replace rule ignore_pdns_records_update as
+on update to pdns_records
+do instead nothing;
