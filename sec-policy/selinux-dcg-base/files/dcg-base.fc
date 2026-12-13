@@ -14,4 +14,4 @@
 /srv/nfs/distfiles(/.*)?            <<none>>
 /srv/nfs/kernels(/.*)?              <<none>>
 /mnt(/.*)?                          <<none>>
-/root/.keystore(/.*)?               <<none>>
+/root/\.keystore(/.*)?               <<none>>
