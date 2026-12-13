@@ -5,7 +5,7 @@
 *net-dns/pdns
 *net-dns/pdns-recursor
 *net-ftp/atftp
-*net-fs/openafs-1.18.16.1
+*<=net-fs/openafs-1.18.16.1
 *net-misc/chrony
 *net-misc/dhcp
 *sys-firmware/ipxe
