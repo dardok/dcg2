@@ -15,3 +15,6 @@
 /srv/nfs/kernels(/.*)?              <<none>>
 /mnt(/.*)?                          <<none>>
 /root/\.keystore(/.*)?               <<none>>
+
+/var/lib/openafs/logs(/.*)?        gen_context(system_u:object_r:afs_logfile_t,s0)
+/var/lib/openafs(/.*)?             gen_context(system_u:object_r:afs_dbdir_t,s0)
