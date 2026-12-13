@@ -1,4 +1,4 @@
-net-fs/openafs
+#net-fs/openafs
 sec-policy/selinux-apache
 sec-policy/selinux-chronyd
 sec-policy/selinux-dhcp
