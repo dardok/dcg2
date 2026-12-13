@@ -108,6 +108,8 @@ systemd_stream_connect_resolved(afs_vlserver_t)
 allow afs_t afs_config_t:dir search;
 allow afs_t afs_config_t:file { getattr open read };
 allow afs_t afs_config_t:lnk_file read;
+dev_read_rand(afs_t)
+dev_read_urand(afs_t)
 init_search_keys(afs_t)
 
 #============= chronyd_t ==============
