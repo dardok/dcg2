@@ -1,6 +1,13 @@
 policy_module(dcg-base, 1.0)
 
 require {
+	type afs_bosserver_t;
+	type afs_config_t;
+	type afs_dbdir_t;
+	type afs_fsserver_t;
+	type afs_ptserver_t;
+	type afs_t;
+	type afs_vlserver_t;
 	type cgroup_t;
 	type chronyd_t;
 	type entropyd_t;
