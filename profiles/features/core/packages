@@ -1,6 +1,7 @@
 *dev-db/psqlodbc
 *dev-python/flask
 *dev-python/psycopg:2
+-*mail-mta/nullmailer
 *mail-mta/postfix
 *net-dns/pdns
 *net-dns/pdns-recursor
