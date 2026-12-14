@@ -151,10 +151,11 @@ systemd_stream_connect_resolved(krb5kdc_t)
 allow local_login_t afs_config_t:dir search;
 allow local_login_t afs_config_t:file { getattr open read };
 allow local_login_t afs_config_t:lnk_file read;
-allow local_login_t sssd_t:key link;
+allow local_login_t sssd_t:key { search link read write };
 afs_domtrans(local_login_t)
 corecmd_check_exec_bin_files(local_login_t)
 corecmd_exec_bin(local_login_t)
+corenet_udp_bind_generic_node(local_login_t)
 files_search_default(local_login_t)
 fs_read_nfs_symlinks(local_login_t)
 fs_search_nfs(local_login_t)
