@@ -1,4 +1,5 @@
 #net-fs/openafs
+sec-policy/selinux-afs
 sec-policy/selinux-apache
 sec-policy/selinux-chronyd
 sec-policy/selinux-dhcp
@@ -8,3 +9,4 @@ sec-policy/selinux-ntp
 sec-policy/selinux-pdns
 sec-policy/selinux-postfix
 sec-policy/selinux-postgresql
+sys-auth/pam-afs-session
