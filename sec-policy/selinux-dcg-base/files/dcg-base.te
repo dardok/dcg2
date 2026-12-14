@@ -148,6 +148,7 @@ systemd_read_machines(krb5kdc_t)
 systemd_stream_connect_resolved(krb5kdc_t)
 
 #============= local_login_t ==============
+afs_domtrans(local_login_t)
 corecmd_check_exec_bin_files(local_login_t)
 corecmd_exec_bin(local_login_t)
 files_search_default(local_login_t)
