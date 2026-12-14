@@ -8,6 +8,7 @@
 *<=net-fs/openafs-1.18.16.1
 *net-misc/chrony
 *net-misc/dhcp
+*sys-auth/pam-afs-session
 *sys-firmware/ipxe
 *sys-fs/squashfs-tools
 *www-servers/apache
