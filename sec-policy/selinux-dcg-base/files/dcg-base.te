@@ -26,6 +26,7 @@ require {
 	type local_login_t;
 	type lvm_t;
 	type nfsd_fs_t;
+	type nfsd_rw_t;
 	type ntpd_t;
 	type portage_conf_t;
 	type portage_fetch_t;
@@ -54,6 +55,7 @@ require {
 	type systemd_resolved_t;
 	type systemd_tmpfiles_t;
 	type systemd_userdbd_t;
+	type systemd_user_runtime_dir_t;
 	type tmpfs_t;
 	type unreserved_port_t;
 	type user_runtime_root_t;
@@ -146,7 +148,9 @@ systemd_read_machines(krb5kdc_t)
 systemd_stream_connect_resolved(krb5kdc_t)
 
 #============= local_login_t ==============
+corecmd_check_exec_bin_files(local_login_t)
 files_search_default(local_login_t)
+fs_search_nfs(local_login_t)
 init_search_keys(local_login_t)
 
 #============= lvm_t ==============
@@ -221,7 +225,10 @@ dontaudit staff_t staff_screen_t:process { noatsecure rlimitinh siginh }; # Quie
 allow staff_t sshd_t:unix_stream_socket connectto;
 
 #============= sysadm_t ==============
+allow sysadm_t nfsd_rw_t:file { execute execute_no_trans };
 chronyd_dgram_send(sysadm_t)
+init_search_keys(sysadm_t)
+kernel_rw_afs_state(sysadm_t)
 ldap_stream_connect(sysadm_t)
 
 #============= syslogd_t ==============
@@ -268,3 +275,7 @@ samba_read_log(systemd_tmpfiles_t)
 
 #============= systemd_userdbd_t ==============
 allow systemd_userdbd_t cgroup_t:file { getattr open read write };
+
+#============= systemd_user_runtime_dir_t ==============
+allow systemd_user_runtime_dir_t tmpfs_t:filesystem quotaget;
+userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
