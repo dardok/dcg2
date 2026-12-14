@@ -149,7 +149,9 @@ systemd_stream_connect_resolved(krb5kdc_t)
 
 #============= local_login_t ==============
 corecmd_check_exec_bin_files(local_login_t)
+corecmd_exec_bin(local_login_t)
 files_search_default(local_login_t)
+fs_read_nfs_symlinks(local_login_t)
 fs_search_nfs(local_login_t)
 init_search_keys(local_login_t)
 
