@@ -151,6 +151,7 @@ systemd_stream_connect_resolved(krb5kdc_t)
 allow local_login_t afs_config_t:dir search;
 allow local_login_t afs_config_t:file { getattr open read };
 allow local_login_t afs_config_t:lnk_file read;
+allow local_login_t sssd_t:key link;
 afs_domtrans(local_login_t)
 corecmd_check_exec_bin_files(local_login_t)
 corecmd_exec_bin(local_login_t)
