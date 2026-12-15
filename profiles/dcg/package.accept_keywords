@@ -1,3 +1,4 @@
 app-shells/liquidprompt
 sys-apps/mlxup-bin
+sys-auth/pam-afs-session
 sys-fabric/mstflint
