@@ -1,1 +1,2 @@
-*sys-kernel/gentoo-sources
+-*net-fs/openafs
+*net-fs/yfs
