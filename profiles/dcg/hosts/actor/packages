@@ -1,2 +1,2 @@
--*net-fs/openafs
+-*<=net-fs/openafs-1.18.16.1
 *net-fs/yfs
