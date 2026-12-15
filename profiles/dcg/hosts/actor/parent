@@ -1,2 +1,3 @@
 dcg2:dcg/srvr/selinux
 dcg2:features/core
+dcg2:features/yfs
