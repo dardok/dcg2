@@ -1,10 +1,10 @@
 # Copyright 1999-2021 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
-EAPI=7
+EAPI=8
 
-MODULES_OPTIONAL_USE="modules"
-inherit autotools linux-mod flag-o-matic pam systemd tmpfiles toolchain-funcs
+MODULES_OPTIONAL_IUSE="modules"
+inherit autotools linux-mod-r1 flag-o-matic pam systemd tmpfiles toolchain-funcs
 
 RESTRICT="bindist mirror fetch strip"
 
@@ -52,7 +52,7 @@ pkg_nofetch() {
 }
 
 pkg_setup() {
-	use kernel_linux && linux-mod_pkg_setup
+	use kernel_linux && linux-mod-r1_pkg_setup
 }
 
 src_prepare() {
@@ -122,7 +122,7 @@ src_install() {
 
 			MODULE_NAMES="yfs(fs/yfs:${srcdir})"
 
-			linux-mod_src_install
+			linux-mod-r1_src_install
 		fi
 	fi
 
@@ -147,7 +147,7 @@ src_install() {
 pkg_postinst() {
 	if use modules; then
 		# Update linker.hints file
-		use kernel_linux && linux-mod_pkg_postinst
+		use kernel_linux && linux-mod-r1_pkg_postinst
 	fi
 
 	#tmpfiles_process openafs-client.conf
@@ -166,6 +166,6 @@ pkg_postinst() {
 pkg_postrm() {
 	if use modules; then
 		# Update linker.hints file
-		use kernel_linux && linux-mod_pkg_postrm
+		use kernel_linux && linux-mod-r1_pkg_postrm
 	fi
 }
