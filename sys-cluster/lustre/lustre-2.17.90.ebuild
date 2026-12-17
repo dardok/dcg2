@@ -91,7 +91,7 @@ src_configure() {
 	fi
 	econf \
 		${myconf} \
-		--libdir="${EPREFIX}/usr/$(get_libdir)" \
+		--libdir="${EPREFIX}/usr/lib64" \
 		--without-ldiskfs \
 		--with-linux="${KERNEL_DIR}" \
 		--with-linux-obj="${KBUILD_OUTPUT}" \
