@@ -91,6 +91,7 @@ src_configure() {
 	fi
 	econf \
 		${myconf} \
+		--libdir="${EPREFIX}/usr/$(get_libdir)" \
 		--without-ldiskfs \
 		--with-linux="${KERNEL_DIR}" \
 		--with-linux-obj="${KBUILD_OUTPUT}" \
@@ -111,4 +112,14 @@ src_compile() {
 
 src_install() {
 	default
+	find "${ED}" -name '*.la' -delete || die
+}
+
+pkg_postinst() {
+	linux-mod-r1_pkg_postinst
+	udev_reload
+}
+
+pkg_postrm() {
+	udev_reload
 }
