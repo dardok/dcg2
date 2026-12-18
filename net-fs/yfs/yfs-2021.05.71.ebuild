@@ -111,6 +111,13 @@ src_configure() {
 
 src_compile() {
 	ARCH="$(tc-arch-kernel)" AR="$(tc-getAR)" emake V=1
+
+	local modlist=( ${PN}=fs/yfs:. )
+	local modargs=(
+		KERNELDIR="${KV_OUT_DIR}"
+	)
+
+	linux-mod-r1_src_compile
 }
 
 src_install() {
