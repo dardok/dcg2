@@ -97,6 +97,7 @@ src_configure() {
 
 	AFS_SYSKVERS=26 \
 	econf \
+		--enable-static \
 		--disable-strip-binaries \
 		$(use_enable debug) \
 		$(use_enable debug debug-locks) \
@@ -106,6 +107,8 @@ src_configure() {
 		$(use_with kerberos krb5) \
 		$(use_with kerberos gssapi) \
 		"${myconf[@]}"
+
+	echo "proc_afs_syscall" >> src/sys/libyfs_sys.la.sym
 }
 
 src_compile() {
