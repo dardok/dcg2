@@ -73,6 +73,8 @@ src_prepare() {
 	eautoheader
 	einfo "Deleting autom4te.cache directory"
 	rm -rf autom4te.cache || die
+
+	linux-mod-r1_pkg_setup
 }
 
 src_configure() {
@@ -114,7 +116,7 @@ src_compile() {
 
 	local srcdir=$(expr "${S}"/src/libafs/MODLOAD-*)
 	[[ -f ${srcdir}/yfs.ko ]] || die "Couldn't find compiled kernel module"
-	local modlist=( ${PN}=fs/yfs:${src_dir} )
+	local modlist=( ${PN}=fs/yfs:${src_dir}:${src_dir} )
 	local modargs=(
 		KERNELDIR="${KV_OUT_DIR}"
 	)
