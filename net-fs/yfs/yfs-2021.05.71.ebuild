@@ -112,7 +112,9 @@ src_configure() {
 src_compile() {
 	ARCH="$(tc-arch-kernel)" AR="$(tc-getAR)" emake V=1
 
-	local modlist=( ${PN}=fs/yfs:. )
+	local srcdir=$(expr "${S}"/src/libafs/MODLOAD-*)
+	[[ -f ${srcdir}/yfs.ko ]] || die "Couldn't find compiled kernel module"
+	local modlist=( ${PN}=fs/yfs:${src_dir} )
 	local modargs=(
 		KERNELDIR="${KV_OUT_DIR}"
 	)
@@ -125,11 +127,6 @@ src_install() {
 
 	if use modules; then
 		if use kernel_linux; then
-			local srcdir=$(expr "${S}"/src/libafs/MODLOAD-*)
-			[[ -f ${srcdir}/yfs.ko ]] || die "Couldn't find compiled kernel module"
-
-			MODULE_NAMES="yfs(fs/yfs:${srcdir}:${srcdir})"
-
 			linux-mod-r1_src_install
 		fi
 	fi
