@@ -107,8 +107,6 @@ src_configure() {
 		$(use_with kerberos krb5) \
 		$(use_with kerberos gssapi) \
 		"${myconf[@]}"
-
-	echo "proc_afs_syscall" >> src/sys/libyfs_sys.la.sym
 }
 
 src_compile() {
@@ -121,9 +119,9 @@ src_install() {
 	if use modules; then
 		if use kernel_linux; then
 			local srcdir=$(expr "${S}"/src/libafs/MODLOAD-*)
-			[[ -f ${srcdir}/yfs.${KV_OBJ} ]] || die "Couldn't find compiled kernel module"
+			[[ -f ${srcdir}/yfs.ko ]] || die "Couldn't find compiled kernel module"
 
-			MODULE_NAMES="yfs(fs/yfs:${srcdir})"
+			MODULE_NAMES="yfs(fs/yfs:${srcdir}:${srcdir})"
 
 			linux-mod-r1_src_install
 		fi
