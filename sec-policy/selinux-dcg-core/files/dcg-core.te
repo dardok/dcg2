@@ -32,7 +32,6 @@ require {
 	type staff_t;
 	type staff_screen_t;
 	type sysadm_t;
-	type syslogd_t;
 	type systemd_generator_t;
 	type systemd_modules_load_t;
 	type systemd_nsresourced_t;
@@ -158,12 +157,6 @@ chronyd_dgram_send(sysadm_t)
 init_search_keys(sysadm_t)
 kernel_rw_afs_state(sysadm_t)
 ldap_stream_connect(sysadm_t)
-
-#============= syslogd_t ==============
-allow syslogd_t cgroup_t:file { getattr open read write };
-fs_search_tmpfs(syslogd_t)
-init_read_generic_units_symlinks(syslogd_t)
-init_search_units(syslogd_t)
 
 #============= systemd_generator_t ==============
 fs_list_tmpfs(systemd_generator_t)
