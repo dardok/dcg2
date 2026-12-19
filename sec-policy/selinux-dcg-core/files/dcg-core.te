@@ -6,14 +6,12 @@ require {
 	type afs_dbdir_t;
 	type afs_fsserver_t;
 	type afs_ptserver_t;
-	type afs_t;
 	type afs_vlserver_t;
 	type cgroup_t;
 	type chronyd_t;
 	type fsadm_t;
 	type getty_t;
 	type git_exec_t;
-	type gpg_runtime_t;
 	type gssd_t;
 	type hi_reserved_port_t;
 	type httpd_t;
@@ -45,9 +43,6 @@ require {
 	type systemd_user_runtime_dir_t;
 	type tmpfs_t;
 	type unreserved_port_t;
-	type user_runtime_root_t;
-	type user_runtime_t;
-	type var_lock_t;
 }
 
 #============= afs_bosserver_t ==============
@@ -92,14 +87,6 @@ sssd_search_lib(afs_vlserver_t)
 sssd_stream_connect(afs_vlserver_t)
 systemd_read_machines(afs_vlserver_t)
 systemd_stream_connect_resolved(afs_vlserver_t)
-
-#============= afs_t ==============
-allow afs_t afs_config_t:dir search;
-allow afs_t afs_config_t:file { getattr open read };
-allow afs_t afs_config_t:lnk_file read;
-dev_read_rand(afs_t)
-dev_read_urand(afs_t)
-init_search_keys(afs_t)
 
 #============= chronyd_t ==============
 allow chronyd_t sysadm_t:unix_dgram_socket sendto;
