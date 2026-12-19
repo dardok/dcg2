@@ -30,6 +30,7 @@ sci-ml/FP16
 sci-ml/gloo
 sci-ml/hf_xet
 sci-ml/huggingface_hub
+sci-ml/kernels
 sci-ml/onnx
 sci-ml/pytorch
 sci-ml/safetensors
