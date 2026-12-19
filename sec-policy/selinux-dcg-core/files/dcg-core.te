@@ -1,4 +1,4 @@
-policy_module(dcg-base, 1.0)
+policy_module(dcg-core, 1.0)
 
 require {
 	type afs_bosserver_t;

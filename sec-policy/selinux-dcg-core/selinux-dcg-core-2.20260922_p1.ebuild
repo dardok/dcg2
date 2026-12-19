@@ -1,15 +1,17 @@
 EAPI="8"
 
 IUSE=""
-MODS="dcg-base"
+MODS="dcg-core"
 BASEPOL="2.20260922_p1"
-POLICY_FILES="dcg-base.te dcg-base.fc"
+POLICY_FILES="dcg-core.te dcg-core.fc"
 
 inherit selinux-policy-2
 
-DESCRIPTION="Distributed Computing Group custom SELinux policy (base system)"
+DESCRIPTION="Distributed Computing Group custom SELinux policy (core systems)"
 
-KEYWORDS="~amd64 ~x86"
+if [[ ${PV} != 9999* ]] ; then
+        KEYWORDS="amd64 arm arm64 x86"
+fi
 
 DEPEND+="
 	sec-policy/selinux-apache[${SELINUX_POLICY_USEDEP}]

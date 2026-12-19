@@ -9,31 +9,19 @@ inherit selinux-policy-2
 
 DESCRIPTION="Distributed Computing Group custom SELinux policy"
 
-KEYWORDS="~amd64 ~x86"
+if [[ ${PV} != 9999* ]] ; then
+        KEYWORDS="amd64 arm arm64 x86"
+fi
 
 DEPEND+="
 	sec-policy/selinux-afs[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-apache[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-dhcp[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-kerberos[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-ldap[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-pdns[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-postfix[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-rpc[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-sssd[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-sudo[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-tftp[${SELINUX_POLICY_USEDEP}]
 "
 RDEPEND+="
 	sec-policy/selinux-afs[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-apache[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-dhcp[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-kerberos[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-ldap[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-pdns[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-postfix[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-rpc[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-sssd[${SELINUX_POLICY_USEDEP}]
 	sec-policy/selinux-sudo[${SELINUX_POLICY_USEDEP}]
-	sec-policy/selinux-tftp[${SELINUX_POLICY_USEDEP}]
 "
