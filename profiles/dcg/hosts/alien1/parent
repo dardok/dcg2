@@ -2,5 +2,5 @@ dcg2:dcg/wkst
 dcg2:features/hyprland
 dcg2:features/yfs
 dcg2:features/gstreamer
-dcg2:features/pytorch
+#dcg2:features/pytorch
 dcg2:features/kubernetes/client
