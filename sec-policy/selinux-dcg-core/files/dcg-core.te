@@ -24,7 +24,6 @@ require {
 	type kadmind_tmp_t;
 	type krb5kdc_t;
 	type local_login_t;
-	type lvm_t;
 	type nfsd_fs_t;
 	type nfsd_rw_t;
 	type ntpd_t;
@@ -39,10 +38,7 @@ require {
 	type slapd_db_t;
 	type ssh_home_t;
 	type sshd_t;
-	type sssd_exec_t;
-	type sssd_public_t;
 	type sssd_t;
-	type sssd_var_lib_t;
 	type staff_t;
 	type staff_screen_t;
 	type sysadm_t;
@@ -161,9 +157,6 @@ fs_read_nfs_symlinks(local_login_t)
 fs_search_nfs(local_login_t)
 init_search_keys(local_login_t)
 
-#============= lvm_t ==============
-allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
-
 #============= ntpd_t ==============
 allow ntpd_t cgroup_t:file { getattr open read write };
 
@@ -218,21 +211,6 @@ userdom_list_user_home_dirs(sshd_t)
 userdom_list_user_tmp(sshd_t)
 userdom_manage_user_tmp_dirs(sshd_t) 
 userdom_manage_user_tmp_sockets(sshd_t)
-
-#============= sssd_t ==============
-allow sssd_t self:process { getcap setcap setpgid };
-can_exec(sssd_t, sssd_exec_t)
-allow sssd_t sssd_var_lib_t:file map;
-allow sssd_t sssd_public_t:file map;
-files_watch_etc_dirs(sssd_t)
-files_watch_etc_files(sssd_t)
-kernel_getattr_proc(sssd_t)
-kernel_read_kernel_sysctls(sssd_t)
-sssd_read_config(sssd_t)
-systemd_list_resolved_runtime(sssd_t)
-systemd_read_logind_runtime_files(sssd_t)
-systemd_watch_resolved_runtime(sssd_t)
-systemd_watch_resolved_runtime_dirs(sssd_t)
 
 #============= staff_screen_t ==============
 fs_search_nfs(staff_screen_t)
