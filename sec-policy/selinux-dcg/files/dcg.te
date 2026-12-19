@@ -33,6 +33,7 @@ allow afs_t afs_config_t:file { getattr open read };
 allow afs_t afs_config_t:lnk_file read;
 dev_read_rand(afs_t)
 dev_read_urand(afs_t)
+files_manage_var_dirs(afs_t) 
 init_search_keys(afs_t)
 
 #============= entropyd_t ==============
