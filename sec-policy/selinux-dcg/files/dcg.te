@@ -1,6 +1,8 @@
 policy_module(dcg, 1.0)
 
 gen_require(`
+	type afs_t;
+	type afs_config_t;
 	type entropyd_t;
 	type gpg_runtime_t;
 	type initrc_t;
@@ -24,6 +26,14 @@ gen_require(`
 	type user_runtime_t;
 	type var_lock_t;
 ')
+
+#============= afs_t ==============
+allow afs_t afs_config_t:dir search;
+allow afs_t afs_config_t:file { getattr open read };
+allow afs_t afs_config_t:lnk_file read;
+dev_read_rand(afs_t)
+dev_read_urand(afs_t)
+init_search_keys(afs_t)
 
 #============= entropyd_t ==============
 fs_manage_tmpfs_dirs(entropyd_t)
