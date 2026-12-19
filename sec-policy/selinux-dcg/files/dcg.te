@@ -19,6 +19,9 @@ gen_require(`
 	type staff_sudo_t;
 	type system_dbusd_t;
 	type systemd_logind_t;
+	type user_runtime_root_t;
+	type user_runtime_t;
+	type var_lock_t;
 ')
 
 #============= entropyd_t ==============
