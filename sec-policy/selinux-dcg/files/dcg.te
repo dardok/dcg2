@@ -6,7 +6,10 @@ gen_require(`
 	type portage_sandbox_t;
 	type portage_t;
 	type sshd_t;
+	type sssd_exec_t;
+	type sssd_public_t;
 	type sssd_t;
+	type sssd_var_lib_t;
 	type staff_sudo_t;
 	type system_dbusd_t;
 ')
@@ -14,10 +17,24 @@ gen_require(`
 #============= lvm_t ==============
 allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
 
+#============= sssd_t ==============
+allow sssd_t self:process { getcap setcap setpgid };
+can_exec(sssd_t, sssd_exec_t)
+allow sssd_t sssd_var_lib_t:file map;
+allow sssd_t sssd_public_t:file map;
+files_watch_etc_dirs(sssd_t)
+files_watch_etc_files(sssd_t)
+kernel_getattr_proc(sssd_t)
+kernel_read_kernel_sysctls(sssd_t)
+sssd_read_config(sssd_t)
+systemd_list_resolved_runtime(sssd_t)
+systemd_read_logind_runtime_files(sssd_t)
+systemd_watch_resolved_runtime(sssd_t)
+systemd_watch_resolved_runtime_dirs(sssd_t)
+
 #============= sssd_public_t:file map ==============
 dcg_sssd_read_public_files(portage_sandbox_t)
 dcg_sssd_read_public_files(portage_t)
 dcg_sssd_read_public_files(sshd_t)
-dcg_sssd_read_public_files(sssd_t)
 dcg_sssd_read_public_files(staff_sudo_t)
 dcg_sssd_read_public_files(system_dbusd_t)
