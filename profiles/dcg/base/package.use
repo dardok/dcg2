@@ -4,5 +4,6 @@ net-fs/samba winbind
 net-nds/openldap sasl experimental minimal
 sys-auth/pambase pam_krb5 securetty sssd
 sys-auth/sssd nfsv4 passkey python samba
+sys-block/parted device-mapper
 sys-cluster/rdma-core python neigh
 sys-libs/zlib minizip
