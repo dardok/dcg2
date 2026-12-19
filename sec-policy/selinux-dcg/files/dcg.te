@@ -2,6 +2,7 @@ policy_module(dcg, 1.0)
 
 gen_require(`
 	type entropyd_t;
+	type gpg_runtime_t;
 	type initrc_t;
 	type lvm_t;
 	type portage_conf_t;
