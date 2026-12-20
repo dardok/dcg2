@@ -42,6 +42,8 @@ RDEPEND="
 	>=dev-db/sqlite-3.8.2[${MULTILIB_USEDEP}]
 	>=virtual/zlib-1.2.8-r1:=[${MULTILIB_USEDEP}]
 	virtual/pkgconfig
+	dev-libs/openssl
+	dev-util/xxd
 "
 DEPEND="${RDEPEND}"
 BDEPEND="dev-lang/perl"
