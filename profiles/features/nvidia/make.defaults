@@ -1,2 +1,4 @@
+USE="${USE} cuda"
+
 VIDEO_CARDS="-* nvidia"
 AMDGPU_TARGETS="-*"
