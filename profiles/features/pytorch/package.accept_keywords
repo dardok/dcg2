@@ -19,8 +19,8 @@ dev-python/numpy
 dev-python/openai
 dev-python/pyright
 dev-python/python-soxr
+dev-python/ruff
 dev-python/soundfile
-dev-util/ruff
 sci-libs/torchaudio
 sci-misc/causal-conv1d
 sci-ml/accelerate
