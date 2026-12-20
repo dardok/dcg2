@@ -277,6 +277,9 @@ multilib_src_test() {
 #	*/${local_libdir}/libsoftokn3.so*"
 
 export NSS_CHK_SIGN_LIBS="freebl3 freeblpriv3 nssdbm3 softokn3"
+export HEADER_HEX="f1c502010000000c8000000400000020"
+export KEY_HEX=$(openssl rand -hex 32)
+export SIGLEN_HEX="00000020"
 
 generate_chk() {
 	local shlibsign="$1"
@@ -287,9 +290,13 @@ generate_chk() {
 	for i in ${NSS_CHK_SIGN_LIBS} ; do
 		local libname=lib${i}.so
 		local chkname=lib${i}.chk
-		"${shlibsign}" \
-			-i "${libdir}"/${libname} \
-			-o "${libdir}"/${chkname}.tmp \
+#		"${shlibsign}" \
+#			-i "${libdir}"/${libname} \
+#			-o "${libdir}"/${chkname}.tmp \
+		{
+			printf '%s' "${HEADER_HEX}${KEY_HEX}${SIGLEN_HEX}" | xxd -r -p
+			openssl dgst -sha256 -mac HMAC -macopt "hexkey:${KEY_HEX}" -binary "${libdir}"/${libname}
+		} > "${libdir}"/${chkname}.tmp \
 		&& mv -f \
 			"${libdir}"/${chkname}.tmp \
 			"${libdir}"/${chkname} \
