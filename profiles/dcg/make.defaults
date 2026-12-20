@@ -6,4 +6,5 @@ LINGUAS="-* en"
 
 GRUB_PLATFORMS="-* efi-64 qemu"
 
-USE="${USE} kerberos gssapi bash-completion vim-syntax"
+USE="kerberos gssapi"
+USE="${USE} bash-completion vim-syntax"

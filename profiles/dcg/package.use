@@ -1,7 +1,7 @@
 net-libs/nghttp2 xml
 net-libs/ngtcp2 gnutls
-net-fs/openafs modules modules-sign
 sys-apps/systemd boot cryptsetup curl pkcs11 secureboot tpm ukify
+sys-block/parted device-mapper
 sys-boot/grub secureboot -themes
 sys-fs/cryptsetup passwdqc
 sys-fs/lvm2 lvm

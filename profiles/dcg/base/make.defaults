@@ -1,1 +1,3 @@
-USE="${USE} python"
+USE="systemd udev audit policykit"
+USE="${USE} -bindist -consolekit -elogind -networkmanager -tcpd -xinetd"
+USE="${USE} python rdma sssd"
