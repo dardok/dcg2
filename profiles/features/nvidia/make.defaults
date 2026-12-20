@@ -1,2 +1,2 @@
-VIDEO_CARDS="*- nvidia"
-AMDGPU_TARGETS="*-"
+VIDEO_CARDS="-* nvidia"
+AMDGPU_TARGETS="-*"
