@@ -47,7 +47,7 @@ fs_manage_tmpfs_dirs(entropyd_t)
 fs_manage_tmpfs_files(entropyd_t)
 
 #============= init_t ==============
-unconfined_shell_domtrans(init_t)
+# unconfined_shell_domtrans(init_t)
 
 #============= local_login_t ==============
 allow local_login_t afs_config_t:dir search;
