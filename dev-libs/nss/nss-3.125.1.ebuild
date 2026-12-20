@@ -272,34 +272,36 @@ multilib_src_test() {
 #local_libdir="$(get_libdir)"
 #export STRIP_MASK="
 #	*/${local_libdir}/libfreebl3.so*
-#	*/${local_libdir}/libfreebl3priv3.so*
+#	*/${local_libdir}/libfreeblpriv3.so*
 #	*/${local_libdir}/libnssdbm3.so*
 #	*/${local_libdir}/libsoftokn3.so*"
 
 export NSS_CHK_SIGN_LIBS="freebl3 freeblpriv3 nssdbm3 softokn3"
-export HEADER_HEX="f1c502010000000c8000000400000020"
-export KEY_HEX=$(openssl rand -hex 32)
-export SIGLEN_HEX="00000020"
 
 generate_chk() {
 	local shlibsign="$1"
 	local libdir="$2"
+	local header_hex="f1c502010000000c8000000400000020"
+	local siglen_hex="00000020"
+
 	einfo "Resigning core NSS libraries for FIPS validation"
 	shift 2
 	local i
 	for i in ${NSS_CHK_SIGN_LIBS} ; do
 		local libname=lib${i}.so
 		local chkname=lib${i}.chk
-#		"${shlibsign}" \
-#			-i "${libdir}"/${libname} \
-#			-o "${libdir}"/${chkname}.tmp \
+		[[ -f "${libdir}/${libname}" ]] || continue
+
+		local key_hex
+		key_hex=$(openssl rand -hex 32) || die "openssl rand failed"
+
 		{
-			printf '%s' "${HEADER_HEX}${KEY_HEX}${SIGLEN_HEX}" | xxd -r -p
-			openssl dgst -sha256 -mac HMAC -macopt "hexkey:${KEY_HEX}" -binary "${libdir}"/${libname}
-		} > "${libdir}"/${chkname}.tmp \
+			printf '%s' "${header_hex}${key_hex}${siglen_hex}" | xxd -r -p
+			openssl dgst -sha256 -mac HMAC -macopt "hexkey:${key_hex}" -binary "${libdir}/${libname}"
+		} > "${libdir}/${chkname}.tmp" \
 		&& mv -f \
-			"${libdir}"/${chkname}.tmp \
-			"${libdir}"/${chkname} \
+			"${libdir}/${chkname}.tmp" \
+			"${libdir}/${chkname}" \
 		|| die "Failed to sign ${libname}"
 	done
 }
