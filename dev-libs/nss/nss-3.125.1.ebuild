@@ -261,7 +261,7 @@ multilib_src_test() {
 	OBJDIR="${objdir}" DIST="${BUILD_DIR}/dist" MOZILLA_ROOT="${BUILD_DIR}" ./all.sh || die
 }
 
-# Altering these 3 libraries breaks the CHK verification.
+# Altering these 4 libraries breaks the CHK verification.
 # All of the following cause it to break:
 # - stripping
 # - prelink
