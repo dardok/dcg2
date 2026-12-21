@@ -94,6 +94,7 @@ userdom_watch_user_runtime_dirs(portage_t)
 #============= sshd_t ==============
 allow sshd_t ssh_home_t:sock_file { create unlink };
 allow sshd_t systemd_logind_t:unix_stream_socket connectto;
+allow sshd_t unconfined_t:process transition;
 afs_domtrans(sshd_t)
 files_list_default(sshd_t)
 files_read_default_files(sshd_t)
