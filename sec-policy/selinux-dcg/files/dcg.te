@@ -149,7 +149,7 @@ init_read_generic_units_symlinks(syslogd_t)
 init_search_units(syslogd_t)
 
 #============= systemd_user_runtime_dir_t ==============
-allow systemd_user_runtime_dir_t tmpfs_t:filesystem quotaget;
+allow systemd_user_runtime_dir_t tmpfs_t:filesystem { quotaget quotamod };
 sssd_read_public_files(systemd_user_runtime_dir_t)
 sssd_search_lib(systemd_user_runtime_dir_t)
 sssd_stream_connect(systemd_user_runtime_dir_t)
