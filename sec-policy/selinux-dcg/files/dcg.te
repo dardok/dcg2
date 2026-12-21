@@ -3,6 +3,7 @@ policy_module(dcg, 1.0)
 gen_require(`
 	type afs_config_t;
 	type afs_t;
+	type auditd_t;
 	type entropyd_t;
 	type gpg_runtime_t;
 	type init_t;
@@ -45,6 +46,7 @@ init_search_keys(afs_t)
 #============= entropyd_t ==============
 fs_manage_tmpfs_dirs(entropyd_t)
 fs_manage_tmpfs_files(entropyd_t)
+fs_mmap_read_tmpfs_files(entropyd_t)
 
 #============= init_t ==============
 # unconfined_shell_domtrans(init_t)
@@ -95,6 +97,7 @@ userdom_watch_user_runtime_dirs(portage_t)
 allow sshd_t ssh_home_t:sock_file { create unlink };
 allow sshd_t systemd_logind_t:unix_stream_socket connectto;
 afs_domtrans(sshd_t)
+files_list_default(sshd_t)
 files_read_default_files(sshd_t)
 files_search_mnt(sshd_t) 
 fs_read_nfs_symlinks(sshd_t)
@@ -125,6 +128,7 @@ systemd_watch_resolved_runtime(sssd_t)
 systemd_watch_resolved_runtime_dirs(sssd_t)
 
 #============= sssd_public_t:file map ==============
+dcg_sssd_read_public_files(auditd_t)
 dcg_sssd_read_public_files(local_login_t)
 dcg_sssd_read_public_files(portage_sandbox_t)
 dcg_sssd_read_public_files(portage_t)
@@ -132,6 +136,8 @@ dcg_sssd_read_public_files(sssd_public_t)
 dcg_sssd_read_public_files(sshd_t)
 dcg_sssd_read_public_files(staff_sudo_t)
 dcg_sssd_read_public_files(system_dbusd_t)
+dcg_sssd_read_public_files(systemd_logind_t)
+dcg_sssd_read_public_files(systemd_user_runtime_dir_t)
 
 #============= syslogd_t ==============
 fs_search_tmpfs(syslogd_t)
@@ -141,4 +147,5 @@ init_search_units(syslogd_t)
 #============= systemd_user_runtime_dir_t ==============
 sssd_read_public_files(systemd_user_runtime_dir_t)
 sssd_search_lib(systemd_user_runtime_dir_t)
+sssd_stream_connect(systemd_user_runtime_dir_t)
 userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
