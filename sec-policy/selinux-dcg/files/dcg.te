@@ -101,6 +101,7 @@ allow sshd_t systemd_logind_t:unix_stream_socket connectto;
 allow sshd_t unconfined_t:process transition;
 afs_domtrans(sshd_t)
 files_list_default(sshd_t)
+files_manage_default_dirs(sshd_t)
 files_read_default_files(sshd_t)
 files_search_mnt(sshd_t) 
 fs_read_nfs_symlinks(sshd_t)
@@ -158,3 +159,4 @@ userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
 #============= unconfined_t ==============
 allow init_t unconfined_t:process transition;
 allow unconfined_t init_exec_t:file entrypoint;
+allow unconfined_t self:system { start stop reload status enable disable undefined };
