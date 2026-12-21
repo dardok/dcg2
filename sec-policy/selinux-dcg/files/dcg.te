@@ -7,6 +7,7 @@ gen_require(`
 	type entropyd_t;
 	type gpg_runtime_t;
 	type init_t;
+	type init_exec_t;
 	type initrc_t;
 	type local_login_t;
 	type lvm_t;
@@ -47,9 +48,6 @@ init_search_keys(afs_t)
 fs_manage_tmpfs_dirs(entropyd_t)
 fs_manage_tmpfs_files(entropyd_t)
 fs_mmap_read_tmpfs_files(entropyd_t)
-
-#============= init_t ==============
-# unconfined_shell_domtrans(init_t)
 
 #============= local_login_t ==============
 allow local_login_t afs_config_t:dir search;
@@ -103,8 +101,8 @@ files_search_mnt(sshd_t)
 fs_read_nfs_symlinks(sshd_t)
 fs_search_nfs(sshd_t)
 init_search_keys(sshd_t)
+locallogin_search_keys(sshd_t)
 ssh_manage_home_files(sshd_t)
-unconfined_shell_domtrans(sshd_t)
 userdom_delete_user_tmp_dirs(sshd_t) 
 userdom_list_user_home_dirs(sshd_t)
 userdom_list_user_tmp(sshd_t)
@@ -149,3 +147,7 @@ sssd_read_public_files(systemd_user_runtime_dir_t)
 sssd_search_lib(systemd_user_runtime_dir_t)
 sssd_stream_connect(systemd_user_runtime_dir_t)
 userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
+
+#============= unconfined_t ==============
+allow init_t unconfined_t:process transition;
+allow unconfined_t init_exec_t:file entrypoint;
