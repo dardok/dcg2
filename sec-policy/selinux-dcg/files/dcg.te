@@ -159,4 +159,4 @@ userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
 #============= unconfined_t ==============
 allow init_t unconfined_t:process transition;
 allow unconfined_t init_exec_t:file entrypoint;
-allow unconfined_t self:system { start stop reload status enable disable undefined };
+allow unconfined_t self:system { start stop reload status enable disable };
