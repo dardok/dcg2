@@ -194,7 +194,6 @@
 *net-misc/tigervnc
 *net-misc/usbip
 *net-proxy/haproxy
-*net-proxy/haproxy-dataplaneapi
 *net-proxy/squid
 *net-vpn/openconnect
 *net-wireless/bluez
