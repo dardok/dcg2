@@ -196,7 +196,7 @@ RDEPEND="${DEPEND}
 "
 BDEPEND="
 	virtual/pkgconfig
-	sys-devel/clang
+	llvm-core/clang
 "
 
 src_install() {
