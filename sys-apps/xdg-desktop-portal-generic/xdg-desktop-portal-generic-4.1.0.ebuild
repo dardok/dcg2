@@ -173,6 +173,7 @@ inherit cargo
 DESCRIPTION="Generic XDG Desktop Portal backend for Wayland compositors, by Lamco Development LLC"
 HOMEPAGE="https://lamco.ai/open-source/xdg-desktop-portal-generic/"
 SRC_URI="
+	https://github.com/lamco-admin/xdg-desktop-portal-generic/archive/refs/tags/v${PV}.tar.gz -> ${P}.gh.tar.gz
 	${CARGO_CRATE_URIS}
 "
 
