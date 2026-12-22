@@ -94,7 +94,7 @@ src_configure() {
 		--libdir="${EPREFIX}/usr/lib64" \
 		--without-ldiskfs \
 		--with-linux="${KERNEL_DIR}" \
-		--with-linux-obj="${KBUILD_OUTPUT}" \
+		--with-linux-obj="${KV_OUT_DIR}" \
 		$(use_enable client) \
 		$(use_enable utils) \
 		$(use_enable modules) \

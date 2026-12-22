@@ -1,13 +1,17 @@
 policy_module(dcg, 1.0)
 
 gen_require(`
-	type afs_t;
 	type afs_config_t;
+	type afs_t;
+	type auditd_t;
 	type entropyd_t;
 	type gpg_runtime_t;
+	type init_t;
+	type init_exec_t;
 	type initrc_t;
 	type local_login_t;
 	type lvm_t;
+	type policykit_t;
 	type portage_conf_t;
 	type portage_fetch_t;
 	type portage_gpg_t;
@@ -24,6 +28,9 @@ gen_require(`
 	type syslogd_t;
 	type system_dbusd_t;
 	type systemd_logind_t;
+	type systemd_user_runtime_dir_t;
+	type tmpfs_t;
+	type unconfined_t;
 	type user_runtime_root_t;
 	type user_runtime_t;
 	type var_lock_t;
@@ -41,12 +48,22 @@ init_search_keys(afs_t)
 #============= entropyd_t ==============
 fs_manage_tmpfs_dirs(entropyd_t)
 fs_manage_tmpfs_files(entropyd_t)
+fs_mmap_read_tmpfs_files(entropyd_t)
 
 #============= local_login_t ==============
+allow local_login_t afs_config_t:dir search;
+allow local_login_t afs_config_t:file { getattr open read };
+allow local_login_t sshd_t:key search;
+allow local_login_t sssd_t:key { link read search setattr write };
+corecmd_exec_bin(local_login_t)
+corenet_udp_bind_generic_node(local_login_t)
 init_search_keys(local_login_t)
 
 #============= lvm_t ==============
 allow lvm_t initrc_t:sem { associate read unix_read unix_write write };
+
+#============= policykit_t ==============
+init_get_system_status(policykit_t)
 
 #============= portage_fetch_t ==============
 allow portage_fetch_t portage_t:unix_stream_socket connectto;
@@ -81,14 +98,17 @@ userdom_watch_user_runtime_dirs(portage_t)
 #============= sshd_t ==============
 allow sshd_t ssh_home_t:sock_file { create unlink };
 allow sshd_t systemd_logind_t:unix_stream_socket connectto;
+allow sshd_t unconfined_t:process transition;
 afs_domtrans(sshd_t)
+files_list_default(sshd_t)
+files_manage_default_dirs(sshd_t)
 files_read_default_files(sshd_t)
 files_search_mnt(sshd_t) 
 fs_read_nfs_symlinks(sshd_t)
 fs_search_nfs(sshd_t)
 init_search_keys(sshd_t)
+locallogin_search_keys(sshd_t)
 ssh_manage_home_files(sshd_t)
-unconfined_shell_domtrans(sshd_t)
 userdom_delete_user_tmp_dirs(sshd_t) 
 userdom_list_user_home_dirs(sshd_t)
 userdom_list_user_tmp(sshd_t)
@@ -96,6 +116,7 @@ userdom_manage_user_tmp_dirs(sshd_t)
 userdom_manage_user_tmp_sockets(sshd_t)
 
 #============= sssd_t ==============
+allow sssd_t local_login_t:key { read search };
 allow sssd_t self:process { getcap setcap setpgid };
 can_exec(sssd_t, sssd_exec_t)
 allow sssd_t sssd_var_lib_t:file map;
@@ -111,14 +132,31 @@ systemd_watch_resolved_runtime(sssd_t)
 systemd_watch_resolved_runtime_dirs(sssd_t)
 
 #============= sssd_public_t:file map ==============
+dcg_sssd_read_public_files(auditd_t)
 dcg_sssd_read_public_files(local_login_t)
+dcg_sssd_read_public_files(policykit_t)
 dcg_sssd_read_public_files(portage_sandbox_t)
 dcg_sssd_read_public_files(portage_t)
+dcg_sssd_read_public_files(sssd_public_t)
 dcg_sssd_read_public_files(sshd_t)
 dcg_sssd_read_public_files(staff_sudo_t)
 dcg_sssd_read_public_files(system_dbusd_t)
+dcg_sssd_read_public_files(systemd_logind_t)
+dcg_sssd_read_public_files(systemd_user_runtime_dir_t)
 
 #============= syslogd_t ==============
 fs_search_tmpfs(syslogd_t)
 init_read_generic_units_symlinks(syslogd_t)
 init_search_units(syslogd_t)
+
+#============= systemd_user_runtime_dir_t ==============
+allow systemd_user_runtime_dir_t tmpfs_t:filesystem { quotaget quotamod };
+sssd_read_public_files(systemd_user_runtime_dir_t)
+sssd_search_lib(systemd_user_runtime_dir_t)
+sssd_stream_connect(systemd_user_runtime_dir_t)
+userdom_delete_user_tmp_symlinks(systemd_user_runtime_dir_t)
+
+#============= unconfined_t ==============
+allow init_t unconfined_t:process transition;
+allow unconfined_t init_exec_t:file entrypoint;
+allow unconfined_t self:system { start stop reload status enable disable };

@@ -1,6 +1,7 @@
 *dev-util/vulkan-tools
 *gui-apps/wayvnc
 *gui-libs/xdg-desktop-portal-wlr
+*sys-auth/rtkit
 *www-apps/novnc
 *www-client/firefox-bin
 *www-client/microsoft-edge
