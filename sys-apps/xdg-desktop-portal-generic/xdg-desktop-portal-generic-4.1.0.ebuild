@@ -168,7 +168,7 @@ CRATES="
 	zruntime@0.2.2
 "
 
-inherit cargo
+inherit cargo systemd
 
 DESCRIPTION="Generic XDG Desktop Portal backend for Wayland compositors, by Lamco Development LLC"
 HOMEPAGE="https://lamco.ai/open-source/xdg-desktop-portal-generic/"
@@ -185,3 +185,32 @@ LICENSE+="
 "
 SLOT="0"
 KEYWORDS="~amd64"
+
+DEPEND="
+	media-video/pipewire:=
+	dev-libs/wayland
+	x11-libs/libxkbcommon
+"
+RDEPEND="${DEPEND}
+	sys-apps/xdg-desktop-portal
+"
+BDEPEND="
+	virtual/pkgconfig
+	sys-devel/clang
+"
+
+src_install() {
+	cargo_src_install --path .
+
+	# Upstream installs to LIBEXECDIR (/usr/libexec); cargo.eclass puts it in /usr/bin
+	mkdir -p "${ED}"/usr/libexec || die
+	mv "${ED}"/usr/bin/xdg-desktop-portal-generic "${ED}"/usr/libexec/ || die
+
+	insinto /usr/share/xdg-desktop-portal/portals
+	doins data/generic.portal
+
+	insinto /usr/share/dbus-1/services
+	doins data/org.freedesktop.impl.portal.desktop.generic.service
+
+	systemd_douserunit data/xdg-desktop-portal-generic.service
+}
