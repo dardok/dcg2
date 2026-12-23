@@ -1,3 +1,4 @@
 dcg2:dcg/wkst/selinux
 dcg2:features/nvidia
 dcg2:features/pytorch
+dcg2:features/moq
