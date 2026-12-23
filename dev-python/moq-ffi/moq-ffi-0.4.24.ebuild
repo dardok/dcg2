@@ -963,6 +963,8 @@ LICENSE="MIT Apache-2.0"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 
+BDEPEND="llvm-core/clang"
+
 QA_FLAGS_IGNORED="/usr/lib64/python.*/site-packages/moq_ffi/_uniffi/libmoq_ffi.so"
 
 src_unpack() {

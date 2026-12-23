@@ -11,6 +11,8 @@ LICENSE="MIT Apache-2.0"
 SLOT="0"
 KEYWORDS="~amd64"
 
+BDEPEND="llvm-core/clang"
+
 RDEPEND="
 	>=media-libs/gstreamer-1.20:1.0
 "

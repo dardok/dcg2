@@ -967,6 +967,8 @@ LICENSE+="
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 
+BDEPEND="llvm-core/clang"
+
 src_install() {
 	cargo_src_install --path rs/${PN}
 }
