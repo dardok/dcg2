@@ -17,8 +17,10 @@ dev-libs/wayland-protocols **
 dev-lua/lua-cjson
 dev-python/aiohttp
 dev-python/aiohttp-retry
+dev-python/anthropic
 dev-python/durationpy
 dev-python/geopandas
+dev-python/jiter
 dev-python/kubernetes
 dev-python/pyogrio
 dev-python/setuptools
@@ -42,12 +44,16 @@ gui-libs/hyprutils
 gui-libs/hyprwire
 gui-libs/xdg-desktop-portal-hyprland
 gui-wm/hyprland
+media-gfx/blender-bin:5.3
 mpv-plugin/mpv-mpris
 net-dialup/tio
 net-fs/yfs
 net-misc/usbip
 net-wireless/bluez-tools
 sci-misc/llama-cpp **
+sci-ml/hf_xet
+sci-ml/huggingface_hub
+sys-apps/xdg-desktop-portal-generic
 sys-block/libfabric
 =sys-kernel/gentoo-sources-6.18*
 sys-process/atop

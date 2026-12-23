@@ -48,6 +48,7 @@
 *app-portage/eix
 *app-portage/gentoolkit
 *app-portage/portage-utils
+*app-portage/pycargoebuild
 *app-portage/smart-live-rebuild
 *app-shells/bash-completion
 *app-shells/fzf
@@ -74,6 +75,7 @@
 *dev-python/flask-cors
 *dev-python/geopandas
 *dev-python/httpx
+*dev-python/httpx2
 *dev-python/hypercorn
 *dev-python/kubernetes
 *dev-python/matplotlib
@@ -153,7 +155,9 @@
 *media-fonts/freefonts
 *media-fonts/ttf-bitstream-vera
 *media-fonts/unifont
+*media-gfx/blender-bin
 *media-gfx/imagemagick
+*media-libs/libsdl3
 *media-plugins/frei0r-plugins
 *media-plugins/gst-plugins-adaptivedemux2
 *media-plugins/gst-plugins-bluez
@@ -187,6 +191,7 @@
 *net-dialup/picocom
 *net-dialup/tio
 *net-fs/yfs
+*net-libs/mbedtls
 *net-libs/nodejs
 *net-misc/rclone
 *net-misc/sipcalc
@@ -200,6 +205,7 @@
 *net-wireless/bluez-tools
 *net-wireless/iwd
 *sci-misc/llama-cpp
+*sci-ml/huggingface_hub
 *sys-apps/bat
 *sys-apps/eza
 *sys-apps/fd
@@ -212,6 +218,7 @@
 *sys-apps/smartmontools
 *sys-apps/usbutils
 *sys-apps/xdg-desktop-portal
+*sys-apps/xdg-desktop-portal-generic
 *sys-apps/xdg-desktop-portal-gtk
 *sys-block/libfabric
 *sys-block/nbd
@@ -236,9 +243,9 @@
 *sys-process/atop
 *sys-process/lsof
 *www-apps/novnc
-*www-client/microsoft-edge
 *www-client/firefox-bin
 *www-client/google-chrome
+*www-client/microsoft-edge
 *www-servers/gunicorn
 *x11-drivers/nvidia-drivers:0/580
 *x11-misc/dunst
