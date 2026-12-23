@@ -1,5 +1,6 @@
 dev-libs/boost numpy python zstd
 dev-libs/cutlass tools
+dev-libs/uriparser doc
 dev-python/librosa display
 dev-util/nvidia-cuda-toolkit profiler
 sci-ml/datasets vision
