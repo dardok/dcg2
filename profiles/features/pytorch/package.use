@@ -3,6 +3,7 @@ dev-libs/cutlass tools
 dev-libs/uriparser doc
 dev-python/librosa display
 dev-util/nvidia-cuda-toolkit profiler
+media-libs/gd fontconfig truetype
 sci-ml/datasets vision
 sci-ml/onnx disableStaticReg
 sci-ml/pytorch distributed flash gloo memefficient cusparselt
