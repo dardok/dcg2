@@ -6,8 +6,8 @@ gen_require(`
 	type auditd_t;
 	type entropyd_t;
 	type gpg_runtime_t;
-	type init_t;
 	type init_exec_t;
+	type init_t;
 	type initrc_t;
 	type local_login_t;
 	type lvm_t;
@@ -25,6 +25,7 @@ gen_require(`
 	type sssd_t;
 	type sssd_var_lib_t;
 	type staff_sudo_t;
+	type sysadm_t;
 	type syslogd_t;
 	type system_dbusd_t;
 	type systemd_logind_t;
@@ -143,6 +144,9 @@ dcg_sssd_read_public_files(staff_sudo_t)
 dcg_sssd_read_public_files(system_dbusd_t)
 dcg_sssd_read_public_files(systemd_logind_t)
 dcg_sssd_read_public_files(systemd_user_runtime_dir_t)
+
+#============= sysadm_t ==============
+ssh_rw_pipes(sysadm_t)
 
 #============= syslogd_t ==============
 fs_search_tmpfs(syslogd_t)
