@@ -1,7 +1,7 @@
 # Copyright 1999-2019 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
-EAPI=7
+EAPI=8
 
 RESTRICT="bindist mirror strip"
 
@@ -16,17 +16,12 @@ if [[ $PV = *9999* ]]; then
 	KEYWORDS=""
 	EGIT_BRANCH="master"
 else
-	#scm=""
-	#SRC_URI="lustre-release-2.17.0.tar.gz"
 	SRC_URI="https://github.com/lustre/lustre-release/archive/refs/tags/${PV}.tar.gz"
 	KEYWORDS="~amd64"
 	S="${WORKDIR}/${PN}-release-${PV}"
 fi
 
-SUPPORTED_KV_MAJOR=6
-SUPPORTED_KV_MINOR=6
-
-inherit ${scm} autotools linux-info linux-mod toolchain-funcs udev flag-o-matic
+inherit ${scm} autotools linux-info linux-mod-r1 toolchain-funcs udev flag-o-matic
 
 DESCRIPTION="Lustre is a parallel distributed file system"
 HOMEPAGE="http://wiki.whamcloud.com/"
@@ -53,20 +48,12 @@ REQUIRED_USE="
 
 PATCHES=( )
 
-pkg_pretend() {
-	KVSUPP=${SUPPORTED_KV_MAJOR}.${SUPPORTED_KV_MINOR}.x
-	if kernel_is gt ${SUPPORTED_KV_MAJOR} ${SUPPORTED_KV_MINOR}; then
-		eerror "Unsupported kernel version! Latest supported one is ${KVSUPP}"
-		die
-	fi
-}
-
 pkg_setup() {
 	filter-mfpmath sse
 	filter-mfpmath i386
 	filter-flags -msse* -mavx* -mmmx -m3dnow
 
-	linux-mod_pkg_setup
+	linux-mod-r1_pkg_setup
 	ARCH="$(tc-arch-kernel)"
 	ABI="${KERNEL_ABI}"
 }
@@ -104,9 +91,10 @@ src_configure() {
 	fi
 	econf \
 		${myconf} \
+		--libdir="${EPREFIX}/usr/lib64" \
 		--without-ldiskfs \
 		--with-linux="${KERNEL_DIR}" \
-		--with-linux-obj="${KBUILD_OUTPUT}" \
+		--with-linux-obj="${KV_OUT_DIR}" \
 		$(use_enable client) \
 		$(use_enable utils) \
 		$(use_enable modules) \
@@ -124,4 +112,14 @@ src_compile() {
 
 src_install() {
 	default
+	find "${ED}" -name '*.la' -delete || die
+}
+
+pkg_postinst() {
+	linux-mod-r1_pkg_postinst
+	udev_reload
+}
+
+pkg_postrm() {
+	udev_reload
 }
