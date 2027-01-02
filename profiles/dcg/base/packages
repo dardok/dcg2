@@ -5,6 +5,7 @@
 *dev-util/pahole
 *mail-mta/nullmailer
 *net-fs/openafs
+*net-misc/chrony
 *net-misc/lldpd
 *sys-apps/ethtool
 *sys-apps/haveged

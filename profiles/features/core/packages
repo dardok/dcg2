@@ -6,7 +6,6 @@
 *net-dns/pdns
 *net-dns/pdns-recursor
 *net-ftp/atftp
-*net-misc/chrony
 *net-misc/dhcp
 *sec-policy/selinux-dcg-core
 *sys-firmware/ipxe
